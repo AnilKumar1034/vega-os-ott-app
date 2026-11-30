@@ -128,6 +128,15 @@ export const AnalyticsEvent = {
   WATCH_PARTY_SYNC_LATE_JOIN: 'watch_party_sync_late_join',
   WATCH_PARTY_SYNC_RECOVERY_STARTED: 'watch_party_sync_recovery_started',
   WATCH_PARTY_SYNC_RECOVERY_COMPLETED: 'watch_party_sync_recovery_completed',
+  WATCH_PARTY_PARTICIPANT_DISCONNECTED: 'watch_party_participant_disconnected',
+  WATCH_PARTY_PARTICIPANT_RECONNECTED: 'watch_party_participant_reconnected',
+  WATCH_PARTY_RECONNECT_STARTED: 'watch_party_reconnect_started',
+  WATCH_PARTY_RECONNECT_COMPLETED: 'watch_party_reconnect_completed',
+  WATCH_PARTY_RECONNECT_FAILED: 'watch_party_reconnect_failed',
+  WATCH_PARTY_HOST_DISCONNECTED: 'watch_party_host_disconnected',
+  WATCH_PARTY_HOST_LEFT: 'watch_party_host_left',
+  WATCH_PARTY_ROOM_CLOSED: 'watch_party_room_closed',
+  WATCH_PARTY_CLEANUP_COMPLETED: 'watch_party_cleanup_completed',
 } as const;
 
 export type AnalyticsEventName =

@@ -5,8 +5,10 @@
 
 export * from './types/watchParty.types';
 export * from './types/watchPartySync.types';
+export * from './types/watchPartyLifecycle.types';
 export * from './constants/watchParty.constants';
 export * from './constants/watchPartySync.constants';
+export * from './constants/watchPartyLifecycle.constants';
 export * from './mocks/watchParty.mock';
 export * from './services/watchPartyApi';
 export * from './services/watchPartyMockApi';
@@ -15,6 +17,10 @@ export * from './services/watchPartySyncTransport';
 export * from './services/watchPartyMockSyncTransport';
 export * from './services/watchPartySyncEngine';
 export * from './services/watchPartySyncRecovery';
+export * from './services/watchPartyRoomLifecycleService';
+export * from './services/watchPartyParticipantLifecycleService';
+export * from './services/watchPartyReconnectService';
+export * from './services/watchPartyCleanupService';
 export * from './utils/watchPartyDrift';
 export * from './utils/watchPartySyncValidation';
 export * from './hooks/useWatchParty';
@@ -22,9 +28,15 @@ export * from './hooks/useWatchPartyRoom';
 export * from './hooks/useWatchPartyLobby';
 export * from './hooks/useWatchPartyPlayback';
 export * from './hooks/useWatchPartySync';
+export * from './hooks/useWatchPartyLifecycle';
 
 export {WatchPartySyncStatus} from './components/WatchPartySyncStatus';
 export {WatchPartySyncOverlay} from './components/WatchPartySyncOverlay';
+export {WatchPartyRoomClosed} from './components/WatchPartyRoomClosed';
+export {WatchPartyRoomExpired} from './components/WatchPartyRoomExpired';
+export {WatchPartyReconnectStatus} from './components/WatchPartyReconnectStatus';
+export {WatchPartyLifecycleStatus} from './components/WatchPartyLifecycleStatus';
+export {WatchPartyDay5SimulatorPanel} from './components/WatchPartyDay5SimulatorPanel';
 
 export {WatchPartyRoomHeader} from './components/WatchPartyRoomHeader';
 export {WatchPartyContentInfo} from './components/WatchPartyContentInfo';

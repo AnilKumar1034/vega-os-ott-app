@@ -4,7 +4,7 @@
  * LogiXstream Amazon Vega OS React Native Application
  */
 
-import React from 'react';
+import React, {useState} from 'react';
 import {ScrollView, Text, View} from 'react-native';
 import {useRoute} from '@react-navigation/native';
 import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
@@ -18,6 +18,12 @@ import {WatchPartyLobbyActions} from '../components/WatchPartyLobbyActions';
 import {WatchPartyLeaveConfirmation} from '../components/WatchPartyLeaveConfirmation';
 import {WatchPartyLobbyLoading} from '../components/WatchPartyLobbyLoading';
 import {WatchPartyLobbyError} from '../components/WatchPartyLobbyError';
+import {WatchPartyReconnectStatus} from '../components/WatchPartyReconnectStatus';
+import {WatchPartyRoomClosed} from '../components/WatchPartyRoomClosed';
+import {WatchPartyRoomExpired} from '../components/WatchPartyRoomExpired';
+import {WatchPartyDay5SimulatorPanel} from '../components/WatchPartyDay5SimulatorPanel';
+import {useWatchPartyLifecycle} from '../hooks/useWatchPartyLifecycle';
+import {WatchPartyReconnectState} from '../types/watchPartyLifecycle.types';
 import {WATCH_PARTY_TEST_IDS} from '../constants/watchParty.constants';
 import {styles} from './WatchPartyLobbyScreen.styles';
 
@@ -58,6 +64,42 @@ export const WatchPartyLobbyScreen: React.FC = () => {
     roomId: routeRoomId || initialRoom?.id,
     initialRoom,
   });
+
+  const {
+    reconnectState,
+    isRoomClosed: isLifecycleClosed,
+    isRoomExpired: isLifecycleExpired,
+    isHostDeparted,
+    reconnect: handleRetryReconnect,
+    exitParty,
+  } = useWatchPartyLifecycle({
+    room,
+    participantId: currentUserParticipant?.profileId || currentUserParticipant?.userId,
+    isHost,
+  });
+
+  // ─── Day 5 Simulator State (DEV only) ───────────────────────────────────────
+  // These local overrides let testers trigger each lifecycle scenario via UI
+  // buttons on the Vega Virtual Device without a real backend.
+  const [simIsHostDeparted, setSimIsHostDeparted] = useState(false);
+  const [simIsRoomClosed, setSimIsRoomClosed] = useState(false);
+  const [simIsRoomExpired, setSimIsRoomExpired] = useState(false);
+  const [simReconnectState, setSimReconnectState] =
+    useState<WatchPartyReconnectState | null>(null);
+
+  // Merge real lifecycle state with simulator overrides
+  const effectiveIsHostDeparted = isHostDeparted || simIsHostDeparted;
+  const effectiveIsRoomClosed = isLifecycleClosed || simIsRoomClosed;
+  const effectiveIsRoomExpired = isLifecycleExpired || simIsRoomExpired;
+  const effectiveReconnectState = simReconnectState ?? reconnectState;
+
+  /** Reset all simulator overrides (called after Reconnect Success button) */
+  const resetAllSimOverrides = () => {
+    setSimIsHostDeparted(false);
+    setSimIsRoomClosed(false);
+    setSimIsRoomExpired(false);
+    setSimReconnectState(null);
+  };
 
   // 1. Initial Loading State
   if (isLoading && !room) {
@@ -143,6 +185,10 @@ export const WatchPartyLobbyScreen: React.FC = () => {
 
   return (
     <View style={styles.container} testID={WATCH_PARTY_TEST_IDS.lobbyScreen}>
+      <WatchPartyReconnectStatus
+        reconnectState={effectiveReconnectState}
+        onRetry={handleRetryReconnect}
+      />
       <WatchPartyRoomHeader
         title="Watch Party Lobby"
         subtitle={
@@ -239,6 +285,61 @@ export const WatchPartyLobbyScreen: React.FC = () => {
         onStay={handleCancelLeaveModal}
         onLeave={handleConfirmLeave}
       />
+
+      {/* Room Closed / Host Departed Modal */}
+      <WatchPartyRoomClosed
+        visible={Boolean(effectiveIsHostDeparted || (effectiveIsRoomClosed && !isHost && !isLeaveModalVisible))}
+        isHostDeparted={effectiveIsHostDeparted}
+        onExit={async () => {
+          await exitParty('host_left');
+          handleBack();
+        }}
+      />
+
+      {/* Room Expired Modal */}
+      <WatchPartyRoomExpired
+        visible={Boolean(effectiveIsRoomExpired && !isLeaveModalVisible)}
+        onExit={async () => {
+          await exitParty('room_expired');
+          handleBack();
+        }}
+      />
+
+      {/* Day 5 Lifecycle Simulator — visible only in DEV builds */}
+      {__DEV__ && (
+        <WatchPartyDay5SimulatorPanel
+          onSimulateHostLeft={() => {
+            resetAllSimOverrides();
+            setSimIsHostDeparted(true);
+          }}
+          onSimulateRoomClosed={() => {
+            resetAllSimOverrides();
+            setSimIsRoomClosed(true);
+          }}
+          onSimulateRoomExpired={() => {
+            resetAllSimOverrides();
+            setSimIsRoomExpired(true);
+          }}
+          onSimulateReconnecting={() =>
+            setSimReconnectState({
+              status: 'reconnecting',
+              attempts: 1,
+              nextRetryDelayMs: 2000,
+            })
+          }
+          onSimulateReconnectExhausted={() =>
+            setSimReconnectState({
+              status: 'exhausted',
+              attempts: 4,
+            })
+          }
+          onSimulateReconnectSuccess={() => {
+            setSimReconnectState({status: 'idle', attempts: 0});
+            // Clear after a short beat so the banner visibly disappears
+            setTimeout(() => setSimReconnectState(null), 500);
+          }}
+        />
+      )}
     </View>
   );
 };

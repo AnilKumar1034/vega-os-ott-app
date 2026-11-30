@@ -102,7 +102,14 @@ import {
 } from '../services/playerFeatureService';
 import {SkipIntervalPrompt} from '../components/molecules/SkipIntervalPrompt';
 import {PlaybackSpeedModal} from '../components/molecules/PlaybackSpeedModal';
-import {useWatchPartyPlayback, WatchPartySyncStatus} from '../features/watchParty';
+import {
+  useWatchPartyPlayback,
+  useWatchPartyLifecycle,
+  WatchPartySyncStatus,
+  WatchPartyReconnectStatus,
+  WatchPartyRoomClosed,
+  WatchPartyRoomExpired,
+} from '../features/watchParty';
 
 let KeplerVideoViewComponent: any = View;
 let VideoPlayerClass: any = null;
@@ -435,6 +442,34 @@ export const VideoPlayerScreen = () => {
       reportWatchPartyError(videoError);
     }
   }, [isWatchParty, isWatchPartyHost, reportWatchPartyError, videoError]);
+
+  const {
+    reconnectState: wpReconnectState,
+    isRoomClosed: isWpRoomClosed,
+    isRoomExpired: isWpRoomExpired,
+    isHostDeparted: isWpHostDeparted,
+    reconnect: retryWpReconnect,
+    exitParty: exitWpParty,
+  } = useWatchPartyLifecycle({
+    room: isWatchParty ? route.params?.watchPartyRoom : null,
+    participantId: watchPartyParticipantId,
+    isHost: isWatchPartyHost,
+    onHostLeft: () => {
+      try {
+        player?.pause?.();
+      } catch (e) {}
+    },
+    onRoomClosed: () => {
+      try {
+        player?.pause?.();
+      } catch (e) {}
+    },
+    onRoomExpired: () => {
+      try {
+        player?.pause?.();
+      } catch (e) {}
+    },
+  });
   const [activeSeekbarType, setActiveSeekbarType] = useState<SeekbarType>(
     () => {
       return route.params?.seekbarType || getSeekbarTypeForContent(movie);
@@ -3398,6 +3433,37 @@ export const VideoPlayerScreen = () => {
           resetHideTimer();
         }}
       />
+
+      {/* Watch Party Day 5 Reconnect Status Banner */}
+      {isWatchParty && (
+        <WatchPartyReconnectStatus
+          reconnectState={wpReconnectState}
+          onRetry={retryWpReconnect}
+        />
+      )}
+
+      {/* Watch Party Day 5 Room Closed / Host Departed Modal */}
+      {isWatchParty && (
+        <WatchPartyRoomClosed
+          visible={Boolean(isWpHostDeparted || (isWpRoomClosed && !isWatchPartyHost))}
+          isHostDeparted={isWpHostDeparted}
+          onExit={async () => {
+            await exitWpParty('host_left');
+            navigation.navigate(Routes.Home);
+          }}
+        />
+      )}
+
+      {/* Watch Party Day 5 Room Expired Modal */}
+      {isWatchParty && (
+        <WatchPartyRoomExpired
+          visible={isWpRoomExpired}
+          onExit={async () => {
+            await exitWpParty('room_expired');
+            navigation.navigate(Routes.Home);
+          }}
+        />
+      )}
     </TVFocusGuideView>
   );
 };
