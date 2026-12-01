@@ -109,6 +109,7 @@ import {
   WatchPartyReconnectStatus,
   WatchPartyRoomClosed,
   WatchPartyRoomExpired,
+  WatchPartyChatPanel,
 } from '../features/watchParty';
 
 let KeplerVideoViewComponent: any = View;
@@ -139,6 +140,7 @@ export const VideoPlayerScreen = () => {
   const watchPartyRoomId = route.params?.watchPartyRoomId as string | undefined;
   const isWatchPartyHost = Boolean(route.params?.isHost);
   const watchPartyParticipantId = route.params?.participantId as string | undefined;
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   const screenDimensions = Dimensions.get('window');
   const screenWidth = screenDimensions.width || 960;
@@ -3120,6 +3122,12 @@ export const VideoPlayerScreen = () => {
                   isHost={isWatchPartyHost}
                   driftMs={lastDriftResult?.driftMs}
                 />
+                <TouchableOpacity
+                  onPress={() => setIsChatOpen(true)}
+                  style={styles.chatButton}
+                  testID="player-watch-party-chat-button">
+                  <Text style={styles.chatButtonText}>CHAT</Text>
+                </TouchableOpacity>
               </View>
             ) : null}
 
@@ -3341,6 +3349,13 @@ export const VideoPlayerScreen = () => {
           />
         </TVFocusGuideView>
       )}
+      {isChatOpen && isWatchParty && watchPartyRoomId && watchPartyParticipantId ? (
+        <WatchPartyChatPanel
+          context={{roomId: watchPartyRoomId, roomSessionId: `session_${watchPartyRoomId}`, participantId: watchPartyParticipantId, participantRole: isWatchPartyHost ? 'host' : 'participant', activeProfileId: activeProfile?.id, contentId: movie.id, isAuthenticated: Boolean(user)}}
+          displayName={activeProfile?.name || 'Participant'}
+          onClose={() => setIsChatOpen(false)}
+        />
+      ) : null}
 
       {/* Subtitles Selection Modal */}
       <SubtitlesModal

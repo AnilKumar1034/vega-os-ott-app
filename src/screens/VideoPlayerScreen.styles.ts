@@ -107,6 +107,8 @@ export const styles = StyleSheet.create({
     fontWeight: fontWeights.extraBold,
     letterSpacing: 0.5,
   },
+  chatButton: {backgroundColor: '#006F87', borderRadius: 5, paddingHorizontal: 7, paddingVertical: 4},
+  chatButtonText: {color: '#FFFFFF', fontSize: 9, fontWeight: fontWeights.extraBold},
   qualityBadge: {
     backgroundColor: colors.heroAccent,
     paddingHorizontal: spacing.sm,
