@@ -158,6 +158,18 @@ export const AnalyticsEvent = {
   WATCH_PARTY_CHAT_CONNECTION_LOST: 'watch_party_chat_connection_lost',
   WATCH_PARTY_CHAT_CONNECTION_RESTORED: 'watch_party_chat_connection_restored',
   WATCH_PARTY_CHAT_ERROR: 'watch_party_chat_error',
+  WATCH_PARTY_REACTION_PANEL_OPENED: 'watch_party_reaction_panel_opened',
+  WATCH_PARTY_REACTION_PANEL_CLOSED: 'watch_party_reaction_panel_closed',
+  WATCH_PARTY_REACTION_SEND_STARTED: 'watch_party_reaction_send_started',
+  WATCH_PARTY_REACTION_SENT: 'watch_party_reaction_sent',
+  WATCH_PARTY_REACTION_FAILED: 'watch_party_reaction_failed',
+  WATCH_PARTY_REACTION_RECEIVED: 'watch_party_reaction_received',
+  WATCH_PARTY_REACTION_RATE_LIMITED: 'watch_party_reaction_rate_limited',
+  WATCH_PARTY_REACTION_OVERLAY_SHOWN: 'watch_party_reaction_overlay_shown',
+  WATCH_PARTY_REACTION_FEATURE_DISABLED: 'watch_party_reaction_feature_disabled',
+  WATCH_PARTY_REACTION_CONNECTION_LOST: 'watch_party_reaction_connection_lost',
+  WATCH_PARTY_REACTION_CONNECTION_RESTORED: 'watch_party_reaction_connection_restored',
+  WATCH_PARTY_REACTION_ERROR: 'watch_party_reaction_error',
 } as const;
 
 export type AnalyticsEventName =

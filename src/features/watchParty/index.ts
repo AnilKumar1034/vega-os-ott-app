@@ -42,6 +42,14 @@ export * from './engagement/chat/types/watchPartyChat.types';
 export * from './engagement/chat/services/watchPartyChatService';
 export * from './engagement/chat/hooks/useWatchPartyChat';
 export {WatchPartyChatPanel} from './engagement/chat/components/WatchPartyChatPanel';
+export * from './engagement/reactions/types/watchPartyReaction.types';
+export * from './engagement/reactions/constants/watchPartyReaction.constants';
+export * from './engagement/reactions/utils/watchPartyReactionValidation';
+export * from './engagement/reactions/services/watchPartyReactionService';
+export * from './engagement/reactions/services/watchPartyReactionAnimationManager';
+export * from './engagement/reactions/hooks/useWatchPartyReactions';
+export {WatchPartyReactionSelector} from './engagement/reactions/components/WatchPartyReactionSelector';
+export {WatchPartyReactionOverlay} from './engagement/reactions/components/WatchPartyReactionOverlay';
 
 export {WatchPartySyncStatus} from './components/WatchPartySyncStatus';
 export {WatchPartySyncOverlay} from './components/WatchPartySyncOverlay';

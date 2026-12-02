@@ -110,6 +110,10 @@ import {
   WatchPartyRoomClosed,
   WatchPartyRoomExpired,
   WatchPartyChatPanel,
+  WatchPartyReactionSelector,
+  WatchPartyReactionOverlay,
+  useWatchPartyReactions,
+  useWatchPartyEngagement,
 } from '../features/watchParty';
 
 let KeplerVideoViewComponent: any = View;
@@ -140,7 +144,10 @@ export const VideoPlayerScreen = () => {
   const watchPartyRoomId = route.params?.watchPartyRoomId as string | undefined;
   const isWatchPartyHost = Boolean(route.params?.isHost);
   const watchPartyParticipantId = route.params?.participantId as string | undefined;
+  // Playback historically uses a user/profile id; engagement authorization uses the room participant id.
+  const watchPartyEngagementParticipantId = (route.params?.engagementParticipantId || watchPartyParticipantId) as string | undefined;
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isReactionOpen, setIsReactionOpen] = useState(false);
 
   const screenDimensions = Dimensions.get('window');
   const screenWidth = screenDimensions.width || 960;
@@ -159,6 +166,13 @@ export const VideoPlayerScreen = () => {
       },
     [deeplinkMovie, route.params?.movie],
   );
+  const engagementContext = useMemo(() => isWatchParty && watchPartyRoomId && watchPartyEngagementParticipantId ? {
+    roomId: watchPartyRoomId, roomSessionId: `session_${watchPartyRoomId}`, participantId: watchPartyEngagementParticipantId,
+    participantRole: isWatchPartyHost ? 'host' as const : 'participant' as const, activeProfileId: activeProfile?.id,
+    contentId: movie.id, isAuthenticated: Boolean(user), isKidsProfile: Boolean(activeProfile?.isKids),
+  } : undefined, [activeProfile?.id, activeProfile?.isKids, isWatchParty, isWatchPartyHost, movie.id, user, watchPartyEngagementParticipantId, watchPartyRoomId]);
+  const {settings: engagementSettings} = useWatchPartyEngagement(engagementContext);
+  const {incoming: incomingReactions, send: sendReaction, error: reactionError, clearError: clearReactionError} = useWatchPartyReactions(engagementContext);
 
   const resolvedNextEpisode = useMemo<EpisodeItem | null>(() => {
     if (isLive) {
@@ -2846,6 +2860,12 @@ export const VideoPlayerScreen = () => {
           isNextEpisodeModalOpenRef.current;
 
         if (evt.eventType === 'back') {
+          if (isReactionOpen) {
+            setIsReactionOpen(false);
+            clearReactionError();
+            analyticsService.track('watch_party_reaction_panel_closed' as any, {source: 'back'}).catch(() => {});
+            return;
+          }
           handleBack().catch(() => {});
           return;
         }
@@ -2937,7 +2957,7 @@ export const VideoPlayerScreen = () => {
             break;
         }
       },
-      [handleBack, handleUserSeek, resetHideTimer, togglePlayback],
+      [clearReactionError, handleBack, handleUserSeek, isReactionOpen, resetHideTimer, togglePlayback],
     ),
   );
 
@@ -3127,6 +3147,14 @@ export const VideoPlayerScreen = () => {
                   style={styles.chatButton}
                   testID="player-watch-party-chat-button">
                   <Text style={styles.chatButtonText}>CHAT</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => { clearReactionError(); analyticsService.track('watch_party_reaction_panel_opened' as any, {role: isWatchPartyHost ? 'host' : 'participant'}).catch(() => {}); setIsReactionOpen(true); }}
+                  style={styles.chatButton}
+                  role="button"
+                  accessibilityLabel="Open reactions"
+                  testID="player-watch-party-reaction-button">
+                  <Text style={styles.chatButtonText}>REACT</Text>
                 </TouchableOpacity>
               </View>
             ) : null}
@@ -3349,13 +3377,20 @@ export const VideoPlayerScreen = () => {
           />
         </TVFocusGuideView>
       )}
-      {isChatOpen && isWatchParty && watchPartyRoomId && watchPartyParticipantId ? (
+      {isChatOpen && isWatchParty && watchPartyRoomId && watchPartyEngagementParticipantId ? (
         <WatchPartyChatPanel
-          context={{roomId: watchPartyRoomId, roomSessionId: `session_${watchPartyRoomId}`, participantId: watchPartyParticipantId, participantRole: isWatchPartyHost ? 'host' : 'participant', activeProfileId: activeProfile?.id, contentId: movie.id, isAuthenticated: Boolean(user)}}
+          context={{roomId: watchPartyRoomId, roomSessionId: `session_${watchPartyRoomId}`, participantId: watchPartyEngagementParticipantId, participantRole: isWatchPartyHost ? 'host' : 'participant', activeProfileId: activeProfile?.id, contentId: movie.id, isAuthenticated: Boolean(user)}}
           displayName={activeProfile?.name || 'Participant'}
           onClose={() => setIsChatOpen(false)}
         />
       ) : null}
+      {isWatchParty && engagementContext ? <WatchPartyReactionOverlay reactions={incomingReactions} maximumActive={engagementSettings?.maximumActiveReactions || 8} /> : null}
+      {isReactionOpen && engagementContext ? <WatchPartyReactionSelector
+        disabled={engagementSettings ? !engagementSettings.reactionsEnabled : false}
+        error={reactionError}
+        onClose={() => { analyticsService.track('watch_party_reaction_panel_closed' as any, {}).catch(() => {}); setIsReactionOpen(false); clearReactionError(); }}
+        onSelect={async type => { const response = await sendReaction(type); if (response?.success) { setIsReactionOpen(false); clearReactionError(); } }}
+      /> : null}
 
       {/* Subtitles Selection Modal */}
       <SubtitlesModal

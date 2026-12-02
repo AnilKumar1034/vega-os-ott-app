@@ -12,6 +12,8 @@ const correlation = () => `eng-${Date.now()}-${Math.random().toString(36).slice(
 const keyFor = (context: WatchPartyEngagementContext) => `${context.roomId}:${context.roomSessionId}`;
 export class WatchPartyEngagementService {
   private readonly eventService = new WatchPartyEngagementEventService();
+  private readonly subscriptions = new Map<string, {transportSubscriptionId: string; handlers: Map<string, WatchPartyEngagementEventHandler>; context: WatchPartyEngagementContext}>();
+  private readonly subscriptionOwners = new Map<string, string>();
   async initialize(context: WatchPartyEngagementContext): Promise<WatchPartyEngagementResult<WatchPartyEngagementSettings>> {
     const correlationId = correlation(); const invalid = validateEngagementContext(context);
     if (invalid) return {success: false, errorCode: 'INVALID_ROOM_CONTEXT', message: invalid, correlationId};
@@ -38,14 +40,25 @@ export class WatchPartyEngagementService {
     settingsByRoomSession.set(keyFor(context), {...update}); return {success: true, data: {...update}, correlationId};
   }
   subscribe(context: WatchPartyEngagementContext, handler: WatchPartyEngagementEventHandler): string {
-    return watchPartyEngagementMockTransport.subscribe(context.roomId, event => {
-      const processed = this.eventService.process(event, context);
-      if (processed.success && processed.data) handler(processed.data);
-    });
+    const roomKey = keyFor(context); let subscription = this.subscriptions.get(roomKey);
+    if (!subscription) {
+      const handlers = new Map<string, WatchPartyEngagementEventHandler>();
+      const transportSubscriptionId = watchPartyEngagementMockTransport.subscribe(context.roomId, event => {
+        const processed = this.eventService.process(event, context);
+        if (processed.success && processed.data) handlers.forEach(listener => listener(processed.data!));
+      });
+      subscription = {transportSubscriptionId, handlers, context}; this.subscriptions.set(roomKey, subscription);
+    }
+    const subscriptionId = `${roomKey}:subscriber-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    subscription.handlers.set(subscriptionId, handler); this.subscriptionOwners.set(subscriptionId, roomKey); return subscriptionId;
   }
-  unsubscribe(subscriptionId: string): void { watchPartyEngagementMockTransport.unsubscribe(subscriptionId); }
+  unsubscribe(subscriptionId: string): void {
+    const roomKey = this.subscriptionOwners.get(subscriptionId); if (!roomKey) return;
+    const subscription = this.subscriptions.get(roomKey); subscription?.handlers.delete(subscriptionId); this.subscriptionOwners.delete(subscriptionId);
+    if (subscription && !subscription.handlers.size) { watchPartyEngagementMockTransport.unsubscribe(subscription.transportSubscriptionId); this.subscriptions.delete(roomKey); }
+  }
   getConnectionState(roomId: string): WatchPartyEngagementConnectionState { return watchPartyEngagementMockTransport.getConnectionState(roomId); }
-  async cleanup(context: WatchPartyEngagementContext): Promise<void> { await watchPartyEngagementMockTransport.disconnect(context.roomId); settingsByRoomSession.delete(keyFor(context)); this.eventService.clearRoom(context.roomId, context.roomSessionId); }
-  resetForTests(): void { settingsByRoomSession.clear(); watchPartyEngagementMockTransport.reset(); }
+  async cleanup(context: WatchPartyEngagementContext): Promise<void> { const roomKey = keyFor(context); const subscription = this.subscriptions.get(roomKey); if (subscription) { watchPartyEngagementMockTransport.unsubscribe(subscription.transportSubscriptionId); subscription.handlers.forEach((_handler, id) => this.subscriptionOwners.delete(id)); this.subscriptions.delete(roomKey); } await watchPartyEngagementMockTransport.disconnect(context.roomId); settingsByRoomSession.delete(roomKey); this.eventService.clearRoom(context.roomId, context.roomSessionId); }
+  resetForTests(): void { settingsByRoomSession.clear(); this.subscriptions.clear(); this.subscriptionOwners.clear(); watchPartyEngagementMockTransport.reset(); }
 }
 export const watchPartyEngagementService = new WatchPartyEngagementService();

@@ -2,6 +2,7 @@ import {WatchPartyEngagementFeature} from './watchPartyEngagement.types';
 
 export type WatchPartyEngagementEventType =
   | 'engagement_settings_updated' | 'chat_message_received' | 'reaction_received'
+  | 'reaction_acknowledged' | 'reaction_delivery_failed'
   | 'activity_received' | 'poll_created' | 'poll_vote_submitted'
   | 'trivia_started' | 'trivia_answer_submitted';
 

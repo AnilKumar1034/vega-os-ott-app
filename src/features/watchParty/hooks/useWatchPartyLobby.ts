@@ -235,6 +235,7 @@ export const useWatchPartyLobby = ({
         isWatchParty: true,
         isHost: true,
         participantId,
+        engagementParticipantId: currentUserParticipant?.id,
       });
     } catch (err: any) {
       setPlaybackLaunchError(err.message || 'Failed to start Watch Party playback.');
@@ -296,6 +297,7 @@ export const useWatchPartyLobby = ({
         isWatchParty: true,
         isHost: false,
         participantId,
+        engagementParticipantId: currentUserParticipant?.id,
       });
     } catch (err: any) {
       setPlaybackLaunchError(err.message || 'Failed to join Watch Party playback.');
