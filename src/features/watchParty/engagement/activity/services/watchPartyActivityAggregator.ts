@@ -94,6 +94,62 @@ export const mapEngagementEventToActivity = (
     return validateActivityEntry(entry) ? null : entry;
   }
 
+  if (
+    event.feature === 'polls' &&
+    (event.eventType === 'poll_published' ||
+      event.eventType === 'poll_closed' ||
+      event.eventType === 'poll_expired')
+  ) {
+    const poll = event.payload as
+      | {
+          pollId?: string;
+          question?: string;
+          pollStatus?: 'ACTIVE' | 'CLOSED' | 'EXPIRED';
+          totalVoteCount?: number;
+          createdByParticipantId?: string;
+          roomId?: string;
+          roomSessionId?: string;
+        }
+      | undefined;
+    if (
+      !poll ||
+      !poll.pollId ||
+      !poll.question ||
+      poll.roomId !== event.roomId ||
+      poll.roomSessionId !== event.roomSessionId
+    ) {
+      return null;
+    }
+
+    const activityType =
+      event.eventType === 'poll_published'
+        ? 'POLL_PUBLISHED'
+        : event.eventType === 'poll_closed'
+          ? 'POLL_CLOSED'
+          : 'POLL_EXPIRED';
+
+    const entry: WatchPartyActivityEntry = {
+      activityId: `act_${activityType.toLowerCase()}_${poll.pollId}`,
+      sourceEventId: event.eventId,
+      activityType,
+      roomId: event.roomId,
+      roomSessionId: event.roomSessionId,
+      participantId: poll.createdByParticipantId ?? event.participantId,
+      createdAt: event.eventTimestamp,
+      eventTimestamp: event.eventTimestamp,
+      eventSequence: event.eventSequence,
+      correlationId: event.correlationId,
+      payload: {
+        pollId: poll.pollId,
+        question: poll.question,
+        pollStatus: poll.pollStatus ?? 'ACTIVE',
+        totalVoteCount: poll.totalVoteCount ?? 0,
+        timestamp: event.eventTimestamp,
+      },
+    };
+    return validateActivityEntry(entry) ? null : entry;
+  }
+
   if (event.eventType === 'activity_received') {
     const raw = event.payload as Partial<WatchPartyActivityEntry> | undefined;
     if (!raw || !raw.activityType || !raw.payload) {

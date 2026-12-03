@@ -14,6 +14,7 @@ import {WatchPartyEngagementContext} from '../types/watchPartyEngagement.types';
 import {WatchPartyActivityFeed} from '../activity/components/WatchPartyActivityFeed';
 import {WATCH_PARTY_ACTIVITY_TEST_IDS} from '../activity/constants/watchPartyActivity.constants';
 import {WatchPartyEngagementTab} from '../activity/types/watchPartyActivity.types';
+import {WatchPartyPollPanel} from '../polls/components/WatchPartyPollPanel';
 import {styles} from './WatchPartyEngagementPanel.styles';
 
 interface WatchPartyEngagementPanelProps {
@@ -139,6 +140,27 @@ export const WatchPartyEngagementPanel: React.FC<WatchPartyEngagementPanelProps>
             Activity
           </Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => handleSelectTab('POLLS')}
+          onFocus={() => setFocusedKey('polls')}
+          onBlur={() => setFocusedKey(null)}
+          style={[
+            styles.tabButton,
+            activeTab === 'POLLS' && styles.tabButtonActive,
+            focusedKey === 'polls' && styles.tabButtonFocused,
+          ]}
+          testID="watch-party-polls-tab"
+          accessibilityRole="tab"
+          accessibilityState={{selected: activeTab === 'POLLS'}}>
+          <Text
+            style={[
+              styles.tabText,
+              activeTab === 'POLLS' && styles.tabTextActive,
+            ]}>
+            Polls
+          </Text>
+        </TouchableOpacity>
       </View>
 
       <View style={styles.body}>
@@ -154,6 +176,11 @@ export const WatchPartyEngagementPanel: React.FC<WatchPartyEngagementPanelProps>
         {activeTab === 'ACTIVITY' ? (
           <View style={styles.visiblePane}>
             <WatchPartyActivityFeed context={context} />
+          </View>
+        ) : null}
+        {activeTab === 'POLLS' ? (
+          <View style={styles.visiblePane}>
+            <WatchPartyPollPanel context={context} />
           </View>
         ) : null}
       </View>

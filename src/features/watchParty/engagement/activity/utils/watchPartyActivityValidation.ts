@@ -7,6 +7,9 @@ import {WatchPartyActivityEntry} from '../types/watchPartyActivity.types';
 
 const SUPPORTED_TYPES = new Set([
   'CHAT_MESSAGE',
+  'POLL_PUBLISHED',
+  'POLL_CLOSED',
+  'POLL_EXPIRED',
   'EMOJI_REACTION',
   'PARTICIPANT_JOINED',
   'PARTICIPANT_LEFT',

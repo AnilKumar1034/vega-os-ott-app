@@ -78,6 +78,32 @@ export const WatchPartyActivityItem: React.FC<WatchPartyActivityItemProps> =
       );
     }
 
+    if (
+      entry.activityType === 'POLL_PUBLISHED' ||
+      entry.activityType === 'POLL_CLOSED' ||
+      entry.activityType === 'POLL_EXPIRED'
+    ) {
+      const label =
+        entry.activityType === 'POLL_PUBLISHED'
+          ? '📊 New Poll:'
+          : entry.activityType === 'POLL_CLOSED'
+            ? `📊 Poll Closed (${entry.payload.totalVoteCount} votes):`
+            : `⏱️ Poll Expired (${entry.payload.totalVoteCount} votes):`;
+      return (
+        <View
+          style={[styles.row, styles.systemRow]}
+          testID={`activity-item-${entry.activityId}`}>
+          <View style={styles.rowHeader}>
+            <Text style={styles.actor}>{label}</Text>
+            {timeText ? <Text style={styles.time}>{timeText}</Text> : null}
+          </View>
+          <Text style={styles.messageText} numberOfLines={2}>
+            {entry.payload.question}
+          </Text>
+        </View>
+      );
+    }
+
     return (
       <View
         style={[styles.row, styles.systemRow]}

@@ -15,7 +15,10 @@ export type WatchPartyActivityType =
   | 'PARTICIPANT_JOINED'
   | 'PARTICIPANT_LEFT'
   | 'HOST_ANNOUNCEMENT'
-  | 'ROOM_SYSTEM_EVENT';
+  | 'ROOM_SYSTEM_EVENT'
+  | 'POLL_PUBLISHED'
+  | 'POLL_CLOSED'
+  | 'POLL_EXPIRED';
 
 export interface WatchPartyChatActivityPayload {
   messageId: string;
@@ -49,11 +52,20 @@ export interface WatchPartySystemActivityPayload {
   timestamp: string;
 }
 
+export interface WatchPartyPollActivityPayload {
+  pollId: string;
+  question: string;
+  pollStatus: 'ACTIVE' | 'CLOSED' | 'EXPIRED';
+  totalVoteCount: number;
+  timestamp: string;
+}
+
 export type WatchPartyActivityPayload =
   | WatchPartyChatActivityPayload
   | WatchPartyReactionActivityPayload
   | WatchPartyParticipantActivityPayload
-  | WatchPartySystemActivityPayload;
+  | WatchPartySystemActivityPayload
+  | WatchPartyPollActivityPayload;
 
 export interface WatchPartyActivityBase<
   TType extends WatchPartyActivityType,
@@ -78,9 +90,12 @@ export type WatchPartyActivityEntry =
   | WatchPartyActivityBase<'EMOJI_REACTION', WatchPartyReactionActivityPayload>
   | WatchPartyActivityBase<'PARTICIPANT_JOINED', WatchPartyParticipantActivityPayload>
   | WatchPartyActivityBase<'PARTICIPANT_LEFT', WatchPartyParticipantActivityPayload>
+  | WatchPartyActivityBase<'POLL_PUBLISHED', WatchPartyPollActivityPayload>
+  | WatchPartyActivityBase<'POLL_CLOSED', WatchPartyPollActivityPayload>
+  | WatchPartyActivityBase<'POLL_EXPIRED', WatchPartyPollActivityPayload>
   | WatchPartyActivityBase<'HOST_ANNOUNCEMENT', WatchPartySystemActivityPayload>
   | WatchPartyActivityBase<'ROOM_SYSTEM_EVENT', WatchPartySystemActivityPayload>;
 
 export type WatchPartyActivityContext = WatchPartyEngagementContext;
 export type WatchPartyActivityResult<T> = WatchPartyEngagementResult<T>;
-export type WatchPartyEngagementTab = 'CHAT' | 'ACTIVITY';
+export type WatchPartyEngagementTab = 'CHAT' | 'ACTIVITY' | 'POLLS';
