@@ -22,6 +22,8 @@ import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
 export interface WatchPartyDay5SimulatorPanelProps {
   /** Called when the user taps "Simulate Host Left" */
   onSimulateHostLeft: () => void;
+  /** Called when the user taps "Simulate Participant Left" */
+  onSimulateParticipantLeft?: () => void;
   /** Called when the user taps "Simulate Room Closed" */
   onSimulateRoomClosed: () => void;
   /** Called when the user taps "Simulate Room Expired" */
@@ -51,6 +53,13 @@ const SIM_BUTTONS: SimButton[] = [
     description: 'Shows RoomClosed modal — "Host Has Left"',
     color: '#E05C5C',
     handler: 'onSimulateHostLeft',
+  },
+  {
+    key: 'participant_left',
+    label: '👋 Participant Left',
+    description: 'Emits PARTICIPANT_LEFT event to Activity Feed',
+    color: '#38BDF8',
+    handler: 'onSimulateParticipantLeft',
   },
   {
     key: 'room_closed',
@@ -103,7 +112,7 @@ export const WatchPartyDay5SimulatorPanel: React.FC<
   const handleSim = useCallback(
     (button: SimButton) => {
       setLastTapped(button.key);
-      (props[button.handler] as () => void)();
+      (props[button.handler] as (() => void) | undefined)?.();
       // Auto-clear the "last tapped" highlight after 1.5 s
       setTimeout(() => setLastTapped(null), 1500);
     },

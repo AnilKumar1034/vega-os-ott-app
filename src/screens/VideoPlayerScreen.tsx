@@ -110,6 +110,7 @@ import {
   WatchPartyRoomClosed,
   WatchPartyRoomExpired,
   WatchPartyChatPanel,
+  WatchPartyEngagementPanel,
   WatchPartyReactionSelector,
   WatchPartyReactionOverlay,
   useWatchPartyReactions,
@@ -3377,9 +3378,9 @@ export const VideoPlayerScreen = () => {
           />
         </TVFocusGuideView>
       )}
-      {isChatOpen && isWatchParty && watchPartyRoomId && watchPartyEngagementParticipantId ? (
-        <WatchPartyChatPanel
-          context={{roomId: watchPartyRoomId, roomSessionId: `session_${watchPartyRoomId}`, participantId: watchPartyEngagementParticipantId, participantRole: isWatchPartyHost ? 'host' : 'participant', activeProfileId: activeProfile?.id, contentId: movie.id, isAuthenticated: Boolean(user)}}
+      {isChatOpen && isWatchParty && engagementContext ? (
+        <WatchPartyEngagementPanel
+          context={engagementContext}
           displayName={activeProfile?.name || 'Participant'}
           onClose={() => setIsChatOpen(false)}
         />

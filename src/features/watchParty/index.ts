@@ -59,6 +59,14 @@ export {WatchPartyReconnectStatus} from './components/WatchPartyReconnectStatus'
 export {WatchPartyLifecycleStatus} from './components/WatchPartyLifecycleStatus';
 export {WatchPartyDay5SimulatorPanel} from './components/WatchPartyDay5SimulatorPanel';
 
+export {WatchPartyEngagementPanel} from './engagement/components/WatchPartyEngagementPanel';
+export {WatchPartyActivityFeed} from './engagement/activity/components/WatchPartyActivityFeed';
+export {WatchPartyActivityItem} from './engagement/activity/components/WatchPartyActivityItem';
+export {useWatchPartyActivityFeed} from './engagement/activity/hooks/useWatchPartyActivityFeed';
+export {watchPartyActivityService} from './engagement/activity/services/watchPartyActivityService';
+export * from './engagement/activity/types/watchPartyActivity.types';
+export * from './engagement/activity/constants/watchPartyActivity.constants';
+
 export {WatchPartyRoomHeader} from './components/WatchPartyRoomHeader';
 export {WatchPartyContentInfo} from './components/WatchPartyContentInfo';
 export {WatchPartyParticipantCard} from './components/WatchPartyParticipantCard';

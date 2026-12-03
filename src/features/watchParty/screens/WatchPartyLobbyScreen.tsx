@@ -22,6 +22,7 @@ import {WatchPartyReconnectStatus} from '../components/WatchPartyReconnectStatus
 import {WatchPartyRoomClosed} from '../components/WatchPartyRoomClosed';
 import {WatchPartyRoomExpired} from '../components/WatchPartyRoomExpired';
 import {WatchPartyDay5SimulatorPanel} from '../components/WatchPartyDay5SimulatorPanel';
+import {watchPartyEngagementMockTransport} from '../engagement/services/watchPartyEngagementMockTransport';
 import {useWatchPartyLifecycle} from '../hooks/useWatchPartyLifecycle';
 import {WatchPartyReconnectState} from '../types/watchPartyLifecycle.types';
 import {WATCH_PARTY_TEST_IDS} from '../constants/watchParty.constants';
@@ -311,6 +312,31 @@ export const WatchPartyLobbyScreen: React.FC = () => {
           onSimulateHostLeft={() => {
             resetAllSimOverrides();
             setSimIsHostDeparted(true);
+          }}
+          onSimulateParticipantLeft={() => {
+            if (!room?.id) return;
+            const now = new Date().toISOString();
+            watchPartyEngagementMockTransport.simulateEvent({
+              eventId: `sim-part-left-${Date.now()}`,
+              eventType: 'activity_received',
+              feature: 'activity_feed',
+              roomId: room.id,
+              roomSessionId: `session_${room.id}`,
+              participantId: 'sim-guest-1',
+              eventTimestamp: now,
+              correlationId: `sim-${Date.now()}`,
+              schemaVersion: 1,
+              source: 'mock',
+              payload: {
+                activityType: 'PARTICIPANT_LEFT',
+                payload: {
+                  participantId: 'sim-guest-1',
+                  displayName: 'Alex',
+                  eventType: 'left',
+                  timestamp: now,
+                },
+              },
+            });
           }}
           onSimulateRoomClosed={() => {
             resetAllSimOverrides();
