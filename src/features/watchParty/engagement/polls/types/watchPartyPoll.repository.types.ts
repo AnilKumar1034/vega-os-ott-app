@@ -13,4 +13,23 @@ export interface WatchPartyPollRepository {
     pollId: string,
     participantId: string,
   ): Promise<WatchPartyPollVote | null>;
+  subscribeToRoomPolls(
+    roomId: string,
+    onPolls: (polls: WatchPartyPoll[]) => void,
+    onError?: (error: Error) => void,
+  ): () => void;
+  subscribeToPoll(
+    roomId: string,
+    pollId: string,
+    onPoll: (poll: WatchPartyPoll | null) => void,
+    onError?: (error: Error) => void,
+  ): () => void;
+  createPollDraft(poll: WatchPartyPoll): Promise<WatchPartyPoll>;
+  publishPoll(roomId: string, pollId: string): Promise<void>;
+  closePoll(roomId: string, pollId: string): Promise<void>;
+  submitVote(
+    vote: WatchPartyPollVote,
+    userId?: string,
+    profileId?: string,
+  ): Promise<void>;
 }
