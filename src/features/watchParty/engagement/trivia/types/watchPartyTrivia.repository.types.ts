@@ -27,4 +27,31 @@ export interface WatchPartyTriviaRepository {
     roomId: string,
     sessionId: string,
   ): Promise<WatchPartyTriviaParticipantScore[]>;
+  subscribeToSession(
+    roomId: string,
+    sessionId: string,
+    onSession: (session: WatchPartyTriviaSession | null) => void,
+    onError?: (error: Error) => void,
+  ): () => void;
+  subscribeToQuestions(
+    roomId: string,
+    sessionId: string,
+    onQuestions: (questions: WatchPartyTriviaPublicQuestion[]) => void,
+    onError?: (error: Error) => void,
+  ): () => void;
+  createSession(session: WatchPartyTriviaSession): Promise<WatchPartyTriviaSession>;
+  startSession(roomId: string, sessionId: string): Promise<void>;
+  publishQuestion(
+    roomId: string,
+    sessionId: string,
+    question: WatchPartyTriviaPublicQuestion,
+    questionIndex: number,
+  ): Promise<void>;
+  lockQuestion(roomId: string, sessionId: string, questionId: string): Promise<void>;
+  completeSession(roomId: string, sessionId: string): Promise<void>;
+  submitAnswer(
+    answer: WatchPartyTriviaAnswer,
+    userId?: string,
+    profileId?: string,
+  ): Promise<void>;
 }
