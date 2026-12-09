@@ -126,14 +126,24 @@ export const PlaybackSpeedModal: React.FC<PlaybackSpeedModalProps> = ({
     return null;
   }
 
+  if (!isOpen) {
+    return null;
+  }
+
   return (
-    <Modal
-      transparent
-      animationType="fade"
-      visible={isOpen}
-      onRequestClose={onClose}>
-      <View style={styles.overlay} testID="playback-speed-modal">
-        <TVFocusGuideView style={styles.modalCard} autoFocus>
+    <View
+      style={[
+        styles.overlay,
+        {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100},
+      ]}
+      testID="playback-speed-modal">
+      <TVFocusGuideView
+        style={styles.modalCard}
+        autoFocus
+        trapFocusLeft
+        trapFocusRight
+        trapFocusUp
+        trapFocusDown>
           <View style={styles.header}>
             <View style={styles.iconBadge}>
               <Text style={styles.iconBadgeText}>
@@ -224,8 +234,7 @@ export const PlaybackSpeedModal: React.FC<PlaybackSpeedModalProps> = ({
               {strings.videoQuality?.close || 'Close'}
             </Text>
           </TouchableOpacity>
-        </TVFocusGuideView>
-      </View>
-    </Modal>
+      </TVFocusGuideView>
+    </View>
   );
 };

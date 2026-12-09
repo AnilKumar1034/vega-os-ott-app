@@ -6,6 +6,7 @@ import {
   Image,
   ImageBackground,
   Modal,
+  ScrollView,
   Text,
   TouchableOpacity,
   View,
@@ -325,43 +326,13 @@ export const LiveTVScreen = () => {
     if (isCategoryMenuVisible) {
       if (isBackEvent(type)) {
         dismissCategoryMenu();
-        return;
       }
-      if (isSelectEvent(type)) {
-        const option =
-          focusedCategoryOptionRef.current ||
-          (showFreeLiveOnly ? 'free' : selectedCategory);
-        if (option) {
-          applyCategorySelection(option);
-        }
-        return;
-      }
-      if (type === 'up') {
-        const currentOption =
-          focusedCategoryOptionRef.current ||
-          (showFreeLiveOnly ? 'free' : selectedCategory);
-        const currentIndex = categoryMenuOptions.indexOf(currentOption);
-        if (currentIndex > 0) {
-          focusCategoryOption(categoryMenuOptions[currentIndex - 1]);
-        }
-        return;
-      }
-      if (type === 'down') {
-        const currentOption =
-          focusedCategoryOptionRef.current ||
-          (showFreeLiveOnly ? 'free' : selectedCategory);
-        const currentIndex = categoryMenuOptions.indexOf(currentOption);
-        if (
-          currentIndex >= 0 &&
-          currentIndex < categoryMenuOptions.length - 1
-        ) {
-          focusCategoryOption(categoryMenuOptions[currentIndex + 1]);
-        }
-        return;
-      }
-      if (type === 'left' || type === 'right') {
-        return;
-      }
+      return;
+    }
+
+    if (isSelectEvent(type) && focusedCategoryOptionRef.current) {
+      applyCategorySelection(focusedCategoryOptionRef.current);
+      return;
     }
 
     if (hasNoFreeLiveChannels && isEPGReady) {
@@ -679,10 +650,6 @@ export const LiveTVScreen = () => {
         <CommonHeader
           title={strings.liveTV.headerTitle}
           logo={require('../../../assets/vega.png')}
-          filterLabel={strings.liveTV.filters}
-          filterFocusGuideRef={categoryFilterFocusGuideRef}
-          filterHasTVPreferredFocus={isFilterPreferred}
-          onFilterPress={handleOpenFilterModal}
           onFocusEscapeDown={() => {
             setIsFilterPreferred(false);
             setIsMenuExpanded(false);
@@ -698,6 +665,97 @@ export const LiveTVScreen = () => {
           now={now}
           nextProgramTitle={focusedNextProgramTitle}
         />
+        <TVFocusGuideView
+          ref={categoryFilterFocusGuideRef as any}
+          autoFocus
+          style={styles.filterBarContainer}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterBarContent}>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              accessibilityHint="TODO"
+              style={[
+                styles.categoryOption,
+                !showFreeLiveOnly &&
+                  (!selectedCategory ||
+                    selectedCategory === strings.liveTV.allCategories) &&
+                  styles.categoryOptionSelected,
+                focusedCategoryOption === 'all' && styles.categoryOptionFocused,
+              ]}
+              onFocus={() => {
+                setFocusedCategoryOption('all');
+                focusedCategoryOptionRef.current = 'all';
+              }}
+              onBlur={() => {
+                setFocusedCategoryOption(null);
+                focusedCategoryOptionRef.current = null;
+              }}
+              onPress={() => applyCategorySelection('all')}
+              role="button"
+              aria-label={strings.liveTV.allChannelsFilter}
+              testID="category-option-all">
+              <Text style={styles.categoryOptionText}>
+                {strings.liveTV.allChannelsFilter}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              accessibilityHint="TODO"
+              style={[
+                styles.categoryOption,
+                showFreeLiveOnly && styles.categoryOptionSelected,
+                focusedCategoryOption === 'free' &&
+                  styles.categoryOptionFocused,
+              ]}
+              onFocus={() => {
+                setFocusedCategoryOption('free');
+                focusedCategoryOptionRef.current = 'free';
+              }}
+              onBlur={() => {
+                setFocusedCategoryOption(null);
+                focusedCategoryOptionRef.current = null;
+              }}
+              onPress={() => applyCategorySelection('free')}
+              role="button"
+              aria-label={strings.liveTV.freeChannelsFilter}
+              testID="category-option-free">
+              <Text style={styles.categoryOptionText}>
+                {strings.liveTV.freeChannelsFilter}
+              </Text>
+            </TouchableOpacity>
+            {freeLiveCategories.map((category) => (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                accessibilityHint="TODO"
+                key={category}
+                style={[
+                  styles.categoryOption,
+                  !showFreeLiveOnly &&
+                    selectedCategory === category &&
+                    styles.categoryOptionSelected,
+                  focusedCategoryOption === category &&
+                    styles.categoryOptionFocused,
+                ]}
+                onFocus={() => {
+                  setFocusedCategoryOption(category);
+                  focusedCategoryOptionRef.current = category;
+                }}
+                onBlur={() => {
+                  setFocusedCategoryOption(null);
+                  focusedCategoryOptionRef.current = null;
+                }}
+                onPress={() => applyCategorySelection(category)}
+                role="button"
+                aria-label={category}
+                testID={`category-option-${category}`}>
+                <Text style={styles.categoryOptionText}>{category}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </TVFocusGuideView>
+        
         <Animated.View style={[styles.guide, {opacity: epgOpacity}]}>
           <EPG
             ref={epgRef}
@@ -832,12 +890,12 @@ export const LiveTVScreen = () => {
           </View>
         )}
       </View>
-      <Modal
-        transparent
-        visible={isCategoryMenuVisible}
-        animationType="none"
-        onRequestClose={dismissCategoryMenu}>
-        <View style={styles.categoryMenuBackdrop}>
+      {isCategoryMenuVisible && (
+        <View
+          style={[
+            styles.categoryMenuBackdrop,
+            {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100},
+          ]}>
           <TVFocusGuideView
             style={styles.categoryMenu}
             autoFocus
@@ -931,17 +989,27 @@ export const LiveTVScreen = () => {
             ))}
           </TVFocusGuideView>
         </View>
-      </Modal>
-      <Modal
-        transparent
-        visible={Boolean(programmeAlert)}
-        animationType="none"
-        onRequestClose={dismissFutureProgrammeAlert}>
-        <View style={styles.alertBackdrop}>
-          <View
+      )}
+      {Boolean(programmeAlert) && (
+        <View
+          style={[
+            styles.alertBackdrop,
+            {
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              zIndex: 100,
+            },
+          ]}>
+          <TVFocusGuideView
             style={styles.alertCard}
-            accessibilityViewIsModal
-            role="alert">
+            autoFocus
+            trapFocusLeft
+            trapFocusRight
+            trapFocusUp
+            trapFocusDown>
             <Text style={styles.alertTitle}>{alertTitle}</Text>
             <Text style={styles.alertMessage}>{alertMessage}</Text>
             <TouchableOpacity accessibilityHint="TODO"
@@ -956,9 +1024,9 @@ export const LiveTVScreen = () => {
                 {strings.liveTV.futureProgrammeDismiss}
               </Text>
             </TouchableOpacity>
-          </View>
+          </TVFocusGuideView>
         </View>
-      </Modal>
+      )}
     </ImageBackground>
   );
 };

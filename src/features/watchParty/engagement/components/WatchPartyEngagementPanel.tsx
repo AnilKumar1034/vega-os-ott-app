@@ -5,9 +5,13 @@
  * LogiXstream Amazon Vega OS React Native Application
  */
 
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {Text, TouchableOpacity, View} from 'react-native';
-import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
+import {
+  TVFocusGuideView,
+  useTVEventHandler,
+} from '@amazon-devices/react-native-kepler';
+import {isBackEvent, isKeyDown, isSelectEvent} from '../../../../utils/inputUtils';
 import {analyticsService} from '../../../../analytics';
 import {WatchPartyChatPanel} from '../chat/components/WatchPartyChatPanel';
 import {WatchPartyEngagementContext} from '../types/watchPartyEngagement.types';
@@ -15,6 +19,7 @@ import {WatchPartyActivityFeed} from '../activity/components/WatchPartyActivityF
 import {WATCH_PARTY_ACTIVITY_TEST_IDS} from '../activity/constants/watchPartyActivity.constants';
 import {WatchPartyEngagementTab} from '../activity/types/watchPartyActivity.types';
 import {WatchPartyPollPanel} from '../polls/components/WatchPartyPollPanel';
+import {WatchPartyTriviaPanel} from '../trivia/components/WatchPartyTriviaPanel';
 import {styles} from './WatchPartyEngagementPanel.styles';
 
 interface WatchPartyEngagementPanelProps {
@@ -75,6 +80,33 @@ export const WatchPartyEngagementPanel: React.FC<WatchPartyEngagementPanelProps>
     },
     [context.participantRole],
   );
+
+  const focusedKeyRef = useRef<string | null>(null);
+  focusedKeyRef.current = focusedKey;
+
+  useTVEventHandler((evt) => {
+    if (!evt) return;
+    if (!isKeyDown(evt.eventKeyAction)) return;
+    const type = evt.eventType?.toLowerCase();
+    if (isBackEvent(type)) {
+      onClose();
+      return;
+    }
+    if (isSelectEvent(type)) {
+      const key = focusedKeyRef.current;
+      if (key === 'close') {
+        onClose();
+      } else if (key === 'chat') {
+        handleSelectTab('CHAT');
+      } else if (key === 'activity') {
+        handleSelectTab('ACTIVITY');
+      } else if (key === 'polls') {
+        handleSelectTab('POLLS');
+      } else if (key === 'trivia') {
+        handleSelectTab('TRIVIA');
+      }
+    }
+  });
 
   return (
     <TVFocusGuideView
@@ -161,6 +193,27 @@ export const WatchPartyEngagementPanel: React.FC<WatchPartyEngagementPanelProps>
             Polls
           </Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => handleSelectTab('TRIVIA')}
+          onFocus={() => setFocusedKey('trivia')}
+          onBlur={() => setFocusedKey(null)}
+          style={[
+            styles.tabButton,
+            activeTab === 'TRIVIA' && styles.tabButtonActive,
+            focusedKey === 'trivia' && styles.tabButtonFocused,
+          ]}
+          testID="watch-party-trivia-tab"
+          accessibilityRole="tab"
+          accessibilityState={{selected: activeTab === 'TRIVIA'}}>
+          <Text
+            style={[
+              styles.tabText,
+              activeTab === 'TRIVIA' && styles.tabTextActive,
+            ]}>
+            Trivia
+          </Text>
+        </TouchableOpacity>
       </View>
 
       <View style={styles.body}>
@@ -181,6 +234,11 @@ export const WatchPartyEngagementPanel: React.FC<WatchPartyEngagementPanelProps>
         {activeTab === 'POLLS' ? (
           <View style={styles.visiblePane}>
             <WatchPartyPollPanel context={context} />
+          </View>
+        ) : null}
+        {activeTab === 'TRIVIA' ? (
+          <View style={styles.visiblePane}>
+            <WatchPartyTriviaPanel context={context} />
           </View>
         ) : null}
       </View>

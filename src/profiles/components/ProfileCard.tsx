@@ -1,5 +1,7 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {Text, TouchableOpacity, View} from 'react-native';
+import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
+import {isKeyDown, isSelectEvent} from '../../utils/inputUtils';
 import {strings} from '../../constants/strings';
 import {getAvatarMonogram, getProfileAvatarById} from '../data/profileAvatars';
 import {UserProfile} from '../types/Profile';
@@ -23,6 +25,15 @@ export const ProfileCard = ({
   testID,
 }: ProfileCardProps) => {
   const [isFocused, setIsFocused] = useState(false);
+  const isFocusedRef = useRef(false);
+  isFocusedRef.current = isFocused;
+
+  useTVEventHandler((evt) => {
+    if (!evt || !isKeyDown(evt.eventKeyAction)) return;
+    if (isSelectEvent(evt.eventType?.toLowerCase()) && isFocusedRef.current) {
+      onPress();
+    }
+  });
 
   if (isAddProfile) {
     return (

@@ -4,10 +4,14 @@
  * LogiXstream Amazon Vega OS React Native Application
  */
 
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {ScrollView, Text, TouchableOpacity, View} from 'react-native';
 import {useNavigation, useRoute} from '@react-navigation/native';
-import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
+import {
+  TVFocusGuideView,
+  useTVEventHandler,
+} from '@amazon-devices/react-native-kepler';
+import {isBackEvent, isKeyDown, isSelectEvent} from '../../../utils/inputUtils';
 import {Routes} from '../../../constants/routes';
 import {useAuth} from '../../../context/authContext';
 import {useProfile} from '../../../profiles/hooks/useProfile';
@@ -23,10 +27,10 @@ import {styles} from './WatchPartyJoinScreen.styles';
 
 // TV keypad rows composed of allowed non-ambiguous characters
 const KEYPAD_ROWS = [
-  ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
-  ['J', 'K', 'L', 'M', 'N', 'P', 'Q', 'R'],
-  ['S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'],
-  ['2', '3', '4', '5', '6', '7', '8', '9'],
+  ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J'],
+  ['K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S'],
+  ['T', 'U', 'V', 'W', 'X', 'Y', 'Z', '*', '0'],
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
 ];
 
 export const WatchPartyJoinScreen: React.FC = () => {
@@ -58,6 +62,34 @@ export const WatchPartyJoinScreen: React.FC = () => {
       navigation.navigate(Routes.Home);
     }
   }, [navigation]);
+
+  const focusedKeyRef = useRef<string | null>(null);
+  focusedKeyRef.current = focusedKey;
+
+  useTVEventHandler((evt) => {
+    if (!evt) return;
+    if (!isKeyDown(evt.eventKeyAction)) return;
+    const type = evt.eventType?.toLowerCase();
+
+    if (isBackEvent(type)) {
+      handleBack();
+      return;
+    }
+
+    if (isSelectEvent(type)) {
+      const key = focusedKeyRef.current;
+      if (!key) return;
+      if (key === 'backspace') {
+        handleBackspace();
+      } else if (key === 'clear' || key === 'clear_button') {
+        handleClear();
+      } else if (key === 'join') {
+        handleJoin();
+      } else {
+        handleKeyPress(key);
+      }
+    }
+  });
 
   const handleKeyPress = useCallback((char: string) => {
     setValidationError(null);

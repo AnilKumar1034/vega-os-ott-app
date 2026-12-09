@@ -104,6 +104,32 @@ export const WatchPartyActivityItem: React.FC<WatchPartyActivityItemProps> =
       );
     }
 
+    if (
+      entry.activityType === 'TRIVIA_SESSION_STARTED' ||
+      entry.activityType === 'TRIVIA_QUESTION_PUBLISHED' ||
+      entry.activityType === 'TRIVIA_SESSION_COMPLETED'
+    ) {
+      const label =
+        entry.activityType === 'TRIVIA_SESSION_STARTED'
+          ? '🎯 Trivia Started:'
+          : entry.activityType === 'TRIVIA_QUESTION_PUBLISHED'
+            ? '❓ Trivia Question:'
+            : '🏆 Trivia Completed:';
+      return (
+        <View
+          style={[styles.row, styles.systemRow]}
+          testID={`activity-item-${entry.activityId}`}>
+          <View style={styles.rowHeader}>
+            <Text style={styles.actor}>{label}</Text>
+            {timeText ? <Text style={styles.time}>{timeText}</Text> : null}
+          </View>
+          <Text style={styles.messageText} numberOfLines={2}>
+            {entry.payload.title}
+          </Text>
+        </View>
+      );
+    }
+
     return (
       <View
         style={[styles.row, styles.systemRow]}

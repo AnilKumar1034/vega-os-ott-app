@@ -22,11 +22,12 @@ export const styles = StyleSheet.create({
     gap: 36,
   },
   leftColumn: {
-    flex: 1.1,
+    flex: 1,
     gap: 16,
+    overflow: 'hidden',
   },
   rightColumn: {
-    flex: 1.3,
+    flex: 1.35,
     gap: 16,
   },
   errorBanner: {

@@ -4,6 +4,7 @@ import {
   FlatList,
   Image,
   ImageBackground,
+  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
@@ -21,7 +22,7 @@ import {strings} from '../constants/strings';
 import {useProfile} from '../profiles/hooks/useProfile';
 import {getAvatarMonogram, getProfileAvatarById} from '../profiles/data/profileAvatars';
 import {deeplinkManager} from '../utils/deeplink';
-import {isBackEvent, isKeyDown} from '../utils/inputUtils';
+import {isBackEvent, isKeyDown, isSelectEvent} from '../utils/inputUtils';
 import {analyticsService} from '../analytics';
 import {
   addRecentSearch,
@@ -49,7 +50,7 @@ const KEYBOARD_ROWS = [
 ];
 
 // Quick discovery keywords matching reference design
-const QUICK_KEYWORDS_ROW_1 = ['the', 'of', 'into', 'over', 'under', 'you', 'hum'];
+const QUICK_KEYWORDS_ROW_1 = ['the', 'of', 'into', 'over', 'under', 'you'];
 const QUICK_KEYWORDS_ROW_2 = ['dil', 'pyaar', 'mein', 'beautiful', 'love', 'away'];
 
 export const SearchScreen = () => {
@@ -238,6 +239,52 @@ export const SearchScreen = () => {
     if (isSearchFocused && type === 'down') {
       setIsSearchFocused(false);
       setFocusedPillId('filter-type-movie');
+      return;
+    }
+
+    if (isSelectEvent(type) && focusedPillId) {
+      if (focusedPillId === 'user-avatar') {
+        navigation.navigate(Routes.Profile);
+      } else if (focusedPillId === 'settings-btn') {
+        navigation.navigate(Routes.Settings);
+      } else if (focusedPillId === 'filter-type-movie') {
+        handleToggleContentType('movie');
+      } else if (focusedPillId === 'key-space') {
+        handleKeyPress(' ');
+      } else if (focusedPillId === 'key-backspace') {
+        handleKeyBackspace();
+      } else if (focusedPillId === 'key-clear') {
+        handleClearSearch();
+      } else if (focusedPillId.startsWith('key-')) {
+        handleKeyPress(focusedPillId.slice(4));
+      } else if (focusedPillId.startsWith('kw-1-')) {
+        const idx = Number(focusedPillId.slice(5));
+        const word = QUICK_KEYWORDS_ROW_1[idx];
+        if (word) {
+          suppressSuggestionsRef.current = false;
+          setSearchQuery((prev) => (prev ? `${prev} ${word}` : word));
+        }
+      } else if (focusedPillId.startsWith('kw-2-')) {
+        const idx = Number(focusedPillId.slice(5));
+        const word = QUICK_KEYWORDS_ROW_2[idx];
+        if (word) {
+          suppressSuggestionsRef.current = false;
+          setSearchQuery((prev) => (prev ? `${prev} ${word}` : word));
+        }
+      } else if (focusedPillId === 'clear-recent') {
+        handleClearRecentHistory();
+      } else if (focusedPillId.startsWith('recent-')) {
+        const idx = Number(focusedPillId.slice(7));
+        if (!Number.isNaN(idx) && recentSearches[idx]) {
+          handleSelectRecentSearch(recentSearches[idx]);
+        }
+      } else if (focusedPillId.startsWith('card-')) {
+        const cardId = focusedPillId.slice(5);
+        const item = searchResults.items.find((i) => i.id === cardId);
+        if (item) {
+          handleSelectContent(item);
+        }
+      }
       return;
     }
 
@@ -586,7 +633,7 @@ export const SearchScreen = () => {
       />
       <View style={styles.content}>
         {/* Top Header Row matching Reference Image */}
-        <View style={styles.headerBar}>
+        <TVFocusGuideView style={styles.headerBar} autoFocus>
           <View style={styles.headerLeft}>
             <TouchableOpacity accessibilityHint="TODO"
               activeOpacity={0.9}
@@ -672,7 +719,7 @@ export const SearchScreen = () => {
             </TouchableOpacity>
 
             {/* AI Mood Search Button */}
-            <TouchableOpacity accessibilityHint="TODO"
+            {/* <TouchableOpacity accessibilityHint="TODO"
               activeOpacity={0.9}
               onFocus={() => setFocusedPillId('header-ai-btn')}
               onBlur={() => setFocusedPillId(null)}
@@ -690,7 +737,7 @@ export const SearchScreen = () => {
               aria-label="AI Search"
               testID="header-ai-button">
               <Text style={styles.headerButtonText}>AI</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
           </View>
 
           <View style={styles.headerRight}>
@@ -723,7 +770,7 @@ export const SearchScreen = () => {
               testID="vega-logo"
             />
           </View>
-        </View>
+        </TVFocusGuideView>
 
         {/* Query Too Long Banner */}
         {searchResults.isQueryTooLong && (
@@ -740,7 +787,10 @@ export const SearchScreen = () => {
           ref={contentGuideRef}
           style={styles.mainSplitBody}>
           {/* LEFT PANE: Active Filters, Virtual Keyboard, Suggestions */}
-          <View style={styles.leftPane}>
+          <TVFocusGuideView autoFocus style={{flexShrink: 0}}>
+            <ScrollView
+              style={styles.leftPane}
+              showsVerticalScrollIndicator={false}>
             {/* Active Filters Row (Movie ×, Hindi ×, Romance ×, Drama ×) */}
             <View style={styles.activeFiltersBar} testID="search-filters-bar">
               {/* Content Type: Movie */}
@@ -784,7 +834,7 @@ export const SearchScreen = () => {
               </TouchableOpacity>
 
               {/* Genre: Romance */}
-              <TouchableOpacity accessibilityHint="TODO"
+              {/* <TouchableOpacity accessibilityHint="TODO"
                 activeOpacity={0.9}
                 onFocus={() => setFocusedPillId('filter-genre-romance')}
                 onBlur={() => setFocusedPillId(null)}
@@ -801,7 +851,7 @@ export const SearchScreen = () => {
                 <Text style={styles.filterTagCloseSymbol}>
                   {filters.genre === 'romance' ? '×' : '+'}
                 </Text>
-              </TouchableOpacity>
+              </TouchableOpacity> */}
 
               {/* Genre: Drama */}
               <TouchableOpacity accessibilityHint="TODO"
@@ -1170,10 +1220,11 @@ export const SearchScreen = () => {
                 </View>
               )}
             </View>
-          </View>
+            </ScrollView>
+          </TVFocusGuideView>
 
           {/* RIGHT PANE: Top Results 3-Column Grid */}
-          <View style={styles.rightPane}>
+          <TVFocusGuideView style={styles.rightPane} autoFocus>
             {/* Results Title Header */}
             <View style={styles.resultsSectionHeader}>
               <Text style={styles.resultsTitle}>
@@ -1286,7 +1337,7 @@ export const SearchScreen = () => {
                   testID="search-results-list"
                 />
               )}
-          </View>
+          </TVFocusGuideView>
         </TVFocusGuideView>
       </View>
     </ImageBackground>

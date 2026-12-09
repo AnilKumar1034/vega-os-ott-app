@@ -8,10 +8,10 @@ export const THEME = {
   inputBg: '#150A20',
   inputBorder: '#351B4D',
   inputFocusedBorder: '#C084FC',
-  purplePill: '#7928CA',
-  purplePillActive: '#9333EA',
-  purpleButton: '#581C87',
-  purpleButtonFocused: '#A855F7',
+  purplePill: '#4b28ca',
+  purplePillActive: '#3c33ea',
+  purpleButton: '#2929d5',
+  purpleButtonFocused: '#5d49f3',
   keyDefaultBg: 'rgba(255, 255, 255, 0.05)',
   keyDefaultBorder: 'rgba(255, 255, 255, 0.08)',
   keyFocusedBg: '#FFFFFF',
@@ -44,6 +44,7 @@ export const styles = StyleSheet.create({
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingLeft: 10
   },
   avatarButton: {
     width: 44,
@@ -58,7 +59,7 @@ export const styles = StyleSheet.create({
   },
   avatarButtonFocused: {
     borderColor: '#FFFFFF',
-    transform: [{scale: 1.08}],
+    transform: [{scale: 1.01}],
   },
   avatarText: {
     color: '#FFFFFF',
@@ -130,7 +131,7 @@ export const styles = StyleSheet.create({
   headerSquareButtonFocused: {
     borderColor: '#FFFFFF',
     backgroundColor: THEME.purpleButtonFocused,
-    transform: [{scale: 1.05}],
+    transform: [{scale: 1.01}],
   },
   headerButtonText: {
     color: '#FFFFFF',
@@ -171,11 +172,14 @@ export const styles = StyleSheet.create({
   mainSplitBody: {
     flex: 1,
     flexDirection: 'row',
+    paddingLeft: 20
   },
 
   // LEFT PANE: Active Filters, On-screen Keyboard, Suggestions
   leftPane: {
     width: 370,
+    flexGrow: 0,
+    flexShrink: 0,
     paddingRight: 16,
     borderRightWidth: 1,
     borderRightColor: 'rgba(255, 255, 255, 0.05)',
@@ -201,7 +205,7 @@ export const styles = StyleSheet.create({
   filterTagPillFocused: {
     borderColor: '#FFFFFF',
     backgroundColor: THEME.purplePillActive,
-    transform: [{scale: 1.04}],
+    transform: [{scale: 1.01}],
   },
   filterTagPillText: {
     color: '#FFFFFF',
@@ -254,7 +258,7 @@ export const styles = StyleSheet.create({
   keyButtonFocused: {
     backgroundColor: THEME.keyFocusedBg,
     borderColor: '#FFFFFF',
-    transform: [{scale: 1.1}],
+    transform: [{scale: 1.01}],
     shadowColor: '#FFFFFF',
     shadowOpacity: 0.8,
     shadowRadius: 4,
@@ -306,7 +310,7 @@ export const styles = StyleSheet.create({
   keywordPillFocused: {
     backgroundColor: THEME.purplePill,
     borderColor: '#FFFFFF',
-    transform: [{scale: 1.05}],
+    // transform: [{scale: 1.002}],
   },
   keywordText: {
     color: THEME.textMuted,
@@ -398,7 +402,7 @@ export const styles = StyleSheet.create({
   },
   cardTouchableFocused: {
     borderColor: '#FFFFFF',
-    transform: [{scale: 1.03}],
+    // transform: [{scale: 1.01}],
     shadowColor: THEME.purplePillActive,
     shadowOpacity: 0.9,
     shadowRadius: 10,
@@ -406,6 +410,7 @@ export const styles = StyleSheet.create({
   },
   cardThumbnail: {
     width: '100%',
+    height: 112,
     aspectRatio: 16 / 9,
     backgroundColor: '#231535',
   },
@@ -481,7 +486,7 @@ export const styles = StyleSheet.create({
   actionButtonFocused: {
     borderColor: '#FFFFFF',
     backgroundColor: THEME.purpleButtonFocused,
-    transform: [{scale: 1.05}],
+    transform: [{scale: 1.01}],
   },
   actionButtonText: {
     color: '#FFFFFF',

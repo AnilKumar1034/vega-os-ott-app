@@ -4,12 +4,15 @@
  * LogiXstream Amazon Vega OS React Native Application
  */
 
-import React, {useCallback, useMemo, useState} from 'react';
-import {ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
+import React, {useCallback, useMemo, useRef, useState} from 'react';
+import {Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
+import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
+import {isKeyDown, isSelectEvent} from '../../../../../utils/inputUtils';
 import {WatchPartyEngagementContext} from '../../types/watchPartyEngagement.types';
 import {WATCH_PARTY_POLL_LIMITS, WATCH_PARTY_POLL_TEST_IDS} from '../constants/watchPartyPoll.constants';
 import {useWatchPartyActivePoll, useWatchPartyPollResults} from '../hooks/useWatchPartyActivePoll';
 import {useWatchPartyPolls} from '../hooks/useWatchPartyPolls';
+import {watchPartyPollService} from '../services/watchPartyPollService';
 import {WatchPartyPoll} from '../types/watchPartyPoll.types';
 import {validatePollCreateInput} from '../utils/watchPartyPollValidation';
 
@@ -39,6 +42,46 @@ export const WatchPartyPollPanel: React.FC<WatchPartyPollPanelProps> = ({context
   const [options, setOptions] = useState<string[]>(['', '']);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
+  const focusedKeyRef = useRef<string | null>(null);
+  focusedKeyRef.current = focusedKey;
+
+  useTVEventHandler((evt) => {
+    if (!evt || !isKeyDown(evt.eventKeyAction)) return;
+    if (isSelectEvent(evt.eventType?.toLowerCase())) {
+      const key = focusedKeyRef.current;
+      if (!key) return;
+      if (key === 'create') {
+        setIsCreating(true);
+        setLocalError(null);
+        clearError();
+      } else if (key === 'add_option') {
+        handleAddOption();
+      } else if (key === 'preview') {
+        setIsPreviewing(prev => !prev);
+      } else if (key.startsWith('sim_inc_')) {
+        handleDevSimulateVote(key.slice('sim_inc_'.length), 1);
+      } else if (key.startsWith('sim_dec_')) {
+        handleDevSimulateVote(key.slice('sim_dec_'.length), -1);
+      } else if (key === 'publish') {
+        handlePublish();
+      } else if (key === 'cancel_create') {
+        setIsCreating(false);
+        setIsPreviewing(false);
+        setLocalError(null);
+      } else if (key.startsWith('remove_')) {
+        const idx = Number(key.slice(7));
+        if (!Number.isNaN(idx)) {
+          handleRemoveOption(idx);
+        }
+      } else if (key.startsWith('opt_')) {
+        setSelectedOptionId(key.slice(4));
+      } else if (key === 'vote') {
+        handleVote();
+      } else if (key === 'close_poll') {
+        handleClosePoll();
+      }
+    }
+  });
   const [localError, setLocalError] = useState<string | null>(null);
 
   const isHost = context.participantRole === 'host';
@@ -104,10 +147,23 @@ export const WatchPartyPollPanel: React.FC<WatchPartyPollPanelProps> = ({context
     await closePoll(activePoll.pollId);
   }, [activePoll, closePoll]);
 
+  const handleDevSimulateVote = useCallback(
+    (optionId: string, delta: 1 | -1) => {
+      if (!activePoll) {
+        return;
+      }
+      watchPartyPollService.simulateDevVote(context, activePoll.pollId, optionId, delta);
+    },
+    [activePoll, context],
+  );
+
   const bannerError = localError ?? error;
 
   return (
-    <ScrollView style={styles.container} testID={WATCH_PARTY_POLL_TEST_IDS.panel}>
+    <ScrollView
+      style={styles.container}
+      keyboardShouldPersistTaps="handled"
+      testID={WATCH_PARTY_POLL_TEST_IDS.panel}>
       {bannerError ? (
         <View style={styles.errorBanner} testID={WATCH_PARTY_POLL_TEST_IDS.errorBanner}>
           <Text style={styles.errorText}>{bannerError}</Text>
@@ -169,6 +225,8 @@ export const WatchPartyPollPanel: React.FC<WatchPartyPollPanelProps> = ({context
 
           {options.length < WATCH_PARTY_POLL_LIMITS.defaultMaxOptions ? (
             <TouchableOpacity
+              onFocus={() => setFocusedKey('add_option')}
+              onBlur={() => setFocusedKey(null)}
               onPress={handleAddOption}
               style={styles.secondaryButton}
               testID={WATCH_PARTY_POLL_TEST_IDS.addOptionButton}
@@ -180,6 +238,8 @@ export const WatchPartyPollPanel: React.FC<WatchPartyPollPanelProps> = ({context
 
           <View style={styles.actionRow}>
             <TouchableOpacity
+              onFocus={() => setFocusedKey('preview')}
+              onBlur={() => setFocusedKey(null)}
               onPress={() => setIsPreviewing(prev => !prev)}
               style={styles.secondaryButton}
               testID={WATCH_PARTY_POLL_TEST_IDS.previewToggle}
@@ -189,6 +249,8 @@ export const WatchPartyPollPanel: React.FC<WatchPartyPollPanelProps> = ({context
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              onFocus={() => setFocusedKey('publish')}
+              onBlur={() => setFocusedKey(null)}
               onPress={handlePublish}
               disabled={isSubmitting}
               style={styles.primaryButton}
@@ -197,6 +259,8 @@ export const WatchPartyPollPanel: React.FC<WatchPartyPollPanelProps> = ({context
               <Text style={styles.primaryButtonText}>Publish</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              onFocus={() => setFocusedKey('cancel_create')}
+              onBlur={() => setFocusedKey(null)}
               onPress={() => {
                 setIsCreating(false);
                 setIsPreviewing(false);
@@ -258,9 +322,11 @@ export const WatchPartyPollPanel: React.FC<WatchPartyPollPanelProps> = ({context
               {(!participantVote || displayedPoll.votePolicy === 'ALLOW_CHANGE') &&
               selectedOptionId ? (
                 <TouchableOpacity
+                  onFocus={() => setFocusedKey('vote')}
+                  onBlur={() => setFocusedKey(null)}
                   onPress={handleVote}
                   disabled={isSubmitting}
-                  style={styles.primaryButton}
+                  style={[styles.primaryButton, focusedKey === 'vote' && styles.focusedButton]}
                   testID={WATCH_PARTY_POLL_TEST_IDS.submitVoteButton}
                   accessibilityRole="button">
                   <Text style={styles.primaryButtonText}>Submit Vote</Text>
@@ -269,13 +335,56 @@ export const WatchPartyPollPanel: React.FC<WatchPartyPollPanelProps> = ({context
 
               {isHost ? (
                 <TouchableOpacity
+                  onFocus={() => setFocusedKey('close_poll')}
+                  onBlur={() => setFocusedKey(null)}
                   onPress={handleClosePoll}
                   disabled={isSubmitting}
-                  style={styles.secondaryButton}
+                  style={[styles.secondaryButton, focusedKey === 'close_poll' && styles.focusedButton]}
                   testID={WATCH_PARTY_POLL_TEST_IDS.closePollButton}
                   accessibilityRole="button">
                   <Text style={styles.secondaryButtonText}>Close Poll</Text>
                 </TouchableOpacity>
+              ) : null}
+
+              {typeof __DEV__ !== 'undefined' && __DEV__ ? (
+                <View style={styles.devSimBox} testID="watch-party-poll-dev-sim">
+                  <Text style={styles.devSimTitle}>Vote Simulation</Text>
+                  {displayedPoll.options.map((opt, idx) => (
+                    <View key={`sim_${opt.optionId}`} style={styles.devSimRow}>
+                      <Text style={styles.devSimLabel} numberOfLines={1}>
+                        {opt.optionText}
+                      </Text>
+                      <View style={styles.devSimButtons}>
+                        <Pressable
+                          onPress={() => handleDevSimulateVote(opt.optionId, 1)}
+                          onFocus={() => setFocusedKey(`sim_inc_${opt.optionId}`)}
+                          onBlur={() => setFocusedKey(null)}
+                          style={[
+                            styles.smallButton,
+                            focusedKey === `sim_inc_${opt.optionId}` && styles.focusedButton,
+                          ]}
+                          testID={`watch-party-poll-dev-inc-${idx}`}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Increase vote for ${opt.optionText}`}>
+                          <Text style={styles.smallButtonText}>+1 vote</Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => handleDevSimulateVote(opt.optionId, -1)}
+                          onFocus={() => setFocusedKey(`sim_dec_${opt.optionId}`)}
+                          onBlur={() => setFocusedKey(null)}
+                          style={[
+                            styles.smallButton,
+                            focusedKey === `sim_dec_${opt.optionId}` && styles.focusedButton,
+                          ]}
+                          testID={`watch-party-poll-dev-dec-${idx}`}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Decrease vote for ${opt.optionText}`}>
+                          <Text style={styles.smallButtonText}>-1 vote</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ))}
+                </View>
               ) : null}
             </View>
           ) : null}
@@ -384,4 +493,21 @@ const styles = StyleSheet.create({
   barFill: {height: 6, backgroundColor: '#3B82F6'},
   emptyState: {padding: 20, alignItems: 'center'},
   emptyText: {color: '#94A3B8', fontSize: 14, textAlign: 'center'},
+  devSimBox: {
+    marginTop: 8,
+    padding: 8,
+    borderRadius: 8,
+    backgroundColor: '#0F141C',
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  devSimTitle: {color: '#93C5FD', fontSize: 12, fontWeight: '700', marginBottom: 6},
+  devSimRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  devSimLabel: {color: '#E2E8F0', fontSize: 12, flex: 1, marginRight: 8},
+  devSimButtons: {flexDirection: 'row', gap: 6},
 });

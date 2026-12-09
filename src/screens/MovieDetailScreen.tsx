@@ -561,6 +561,7 @@ export const MovieDetailScreen = () => {
             title={AppDetails.name}
             logo={require('../assets/vega.png')}
             testID="vega-logo"
+            showSearch={false}
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
             onSearchFocus={() => {
@@ -615,7 +616,7 @@ export const MovieDetailScreen = () => {
             testID="movie-detail-blocked-state"
           />
         ) : (
-          <TVFocusGuideView ref={contentGuideRef} style={styles.background}>
+          <TVFocusGuideView ref={contentGuideRef} style={styles.background} autoFocus>
             <FlatList
               data={[selectedMovie]}
               extraData={{

@@ -119,17 +119,25 @@ export const AudioTracksModal: React.FC<AudioTracksModalProps> = ({
     return null;
   }
 
+  if (!isOpen) {
+    return null;
+  }
+
   return (
-    <Modal
-      visible={isOpen}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}>
-      <View style={styles.overlay} testID="audio-tracks-modal-overlay">
-        <TVFocusGuideView
-          style={styles.modalCard}
-          autoFocus
-          testID="audio-tracks-modal">
+    <View
+      style={[
+        styles.overlay,
+        {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100},
+      ]}
+      testID="audio-tracks-modal-overlay">
+      <TVFocusGuideView
+        style={styles.modalCard}
+        autoFocus
+        trapFocusLeft
+        trapFocusRight
+        trapFocusUp
+        trapFocusDown
+        testID="audio-tracks-modal">
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.iconBadge}>
@@ -229,8 +237,7 @@ export const AudioTracksModal: React.FC<AudioTracksModalProps> = ({
               {strings.audioTracks.close}
             </Text>
           </TouchableOpacity>
-        </TVFocusGuideView>
-      </View>
-    </Modal>
+      </TVFocusGuideView>
+    </View>
   );
 };

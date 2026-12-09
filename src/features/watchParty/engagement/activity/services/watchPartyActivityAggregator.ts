@@ -150,6 +150,57 @@ export const mapEngagementEventToActivity = (
     return validateActivityEntry(entry) ? null : entry;
   }
 
+  if (
+    event.feature === 'trivia' &&
+    (event.eventType === 'trivia_started' ||
+      event.eventType === 'trivia_question_published' ||
+      event.eventType === 'trivia_session_completed')
+  ) {
+    const payload = event.payload as
+      | {
+          triviaSessionId?: string;
+          sessionTitle?: string;
+          questionId?: string;
+          questionText?: string;
+        }
+      | undefined;
+    if (!payload || !payload.triviaSessionId) {
+      return null;
+    }
+
+    const activityType =
+      event.eventType === 'trivia_started'
+        ? 'TRIVIA_SESSION_STARTED'
+        : event.eventType === 'trivia_question_published'
+          ? 'TRIVIA_QUESTION_PUBLISHED'
+          : 'TRIVIA_SESSION_COMPLETED';
+
+    const title =
+      event.eventType === 'trivia_question_published'
+        ? payload.questionText || 'New trivia question'
+        : payload.sessionTitle || 'Movie Trivia';
+
+    const entry: WatchPartyActivityEntry = {
+      activityId: `act_${activityType.toLowerCase()}_${payload.questionId ?? payload.triviaSessionId}`,
+      sourceEventId: event.eventId,
+      activityType,
+      roomId: event.roomId,
+      roomSessionId: event.roomSessionId,
+      participantId: event.participantId,
+      createdAt: event.eventTimestamp,
+      eventTimestamp: event.eventTimestamp,
+      eventSequence: event.eventSequence,
+      correlationId: event.correlationId,
+      payload: {
+        triviaSessionId: payload.triviaSessionId,
+        title,
+        questionId: payload.questionId,
+        timestamp: event.eventTimestamp,
+      },
+    };
+    return validateActivityEntry(entry) ? null : entry;
+  }
+
   if (event.eventType === 'activity_received') {
     const raw = event.payload as Partial<WatchPartyActivityEntry> | undefined;
     if (!raw || !raw.activityType || !raw.payload) {

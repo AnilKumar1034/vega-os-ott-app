@@ -161,10 +161,10 @@ export const homeHeroSlides: HeroSlide[] = [
   {
     id: 'mock-video-seek-preview',
     eyebrow: '1:1 FRAME-ACCURATE SEEKBAR PREVIEW • EXACT VIDEO THUMBNAILS',
-    title: 'Angel One (Multi-Audio Edition)',
+    title: 'Angel One',
     maturityRating: '13_PLUS',
     description:
-      'Official demo mock video featuring authentic, 1:1 progressive video preview thumbnails extracted directly from the video stream URL itself for every seek position along the playback timeline.',
+      'Official stream featuring 5 distinct audio tracks',
     meta: ['2024', 'FRAME-ACCURATE', 'DASH STREAM', 'EXACT THUMBNAILS', 'HD'],
     image: {
       uri: 'https://image.tmdb.org/t/p/w1280/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg',
@@ -182,10 +182,10 @@ export const homeHeroSlides: HeroSlide[] = [
   {
     id: 'angel-one-hls',
     eyebrow: 'HLS MULTI-AUDIO SPECIAL • 5 SPOKEN LANGUAGES',
-    title: 'Angel One (HLS Multi-Audio Edition)',
+    title: 'Angel One',
     maturityRating: '13_PLUS',
     description:
-      'Official HLS stream featuring 5 distinct audio tracks (English, German, Spanish, French, Italian). Switch audio tracks in the player to experience seamless HLS language switching!',
+      'Official HLS stream featuring 5 distinct audio tracks.',
     meta: ['2024', 'HLS STREAM', '5 LANGUAGES', '4K UHD', 'IMDb 8.9'],
     image: {
       uri: 'https://image.tmdb.org/t/p/w1280/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg',
@@ -203,10 +203,10 @@ export const homeHeroSlides: HeroSlide[] = [
   {
     id: 'angel-one',
     eyebrow: 'DASH MULTI-AUDIO SPECIAL • 5 SPOKEN LANGUAGES',
-    title: 'Angel One (DASH Multi-Audio Edition)',
+    title: 'Angel One',
     maturityRating: '13_PLUS',
     description:
-      'Experience true multi-audio streaming with 5 distinct language tracks (English, German, Spanish, French, Italian). Switch tracks in the player to hear the spoken voices change in real-time!',
+      'DASH Multi-Audio Edition.',
     meta: ['2024', 'DASH STREAM', '5 LANGUAGES', '4K UHD', 'IMDb 8.9'],
     image: {
       uri: 'https://image.tmdb.org/t/p/w1280/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg',
@@ -265,7 +265,7 @@ export const homeHeroSlides: HeroSlide[] = [
   {
     id: 'horizon',
     eyebrow: 'MULTI-AUDIO SPECIAL • TELUGU • HINDI • ENGLISH',
-    title: 'RRR: Multi-Audio Edition',
+    title: 'RRR',
     maturityRating: '13_PLUS',
     description:
       'The Oscar-winning global blockbuster featuring multi-language audio in Telugu (Original), Hindi, and English. Switch audio in real-time!',
@@ -355,10 +355,10 @@ export const homeHeroSlides: HeroSlide[] = [
   {
     id: 'custom-disabling-demo',
     eyebrow: 'CUSTOM DISABLING CONFIGURATION • VEGA SEEKBAR',
-    title: 'Custom Disabling Config Demo',
+    title: 'KALKI',
     maturityRating: '13_PLUS',
     description:
-      'Demonstrates partial disabling configuration for fine-grained control over specific interactions. When unfocused, D-pad controls are disabled while fast forward and rewind (<< | >>) remain active.',
+      'Sci-Fi • Adventure • Drama',
     meta: ['2024', 'VEGA SEEKBAR', 'CUSTOM DISABLING', '4K UHD', 'IMDb 9.0'],
     image: {
       uri: 'https://image.tmdb.org/t/p/w1280/rstcAnBeCkxNQjNp3YXrF6IP1tW.jpg',

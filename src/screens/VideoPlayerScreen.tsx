@@ -2841,6 +2841,24 @@ export const VideoPlayerScreen = () => {
     }
   }, [isPlaybackPaused, player, resetHideTimer]);
 
+  useEffect(() => {
+    if (
+      showControls &&
+      !isSubtitlesModalOpen &&
+      !isAudioTracksModalOpen &&
+      !isVideoQualityModalOpen &&
+      !isSpeedModalOpen
+    ) {
+      const timer = setTimeout(() => {
+        backButtonRef.current?.requestTVFocus?.();
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [showControls]);
+
+  const isChatFocusedRef = useRef(false);
+  const isReactFocusedRef = useRef(false);
+
   useTVEventHandler(
     useCallback(
       (evt: any) => {
@@ -2858,7 +2876,9 @@ export const VideoPlayerScreen = () => {
           isAudioTracksModalOpenRef.current ||
           isVideoQualityModalOpenRef.current ||
           isSpeedModalOpenRef.current ||
-          isNextEpisodeModalOpenRef.current;
+          isNextEpisodeModalOpenRef.current ||
+          isChatOpen ||
+          isReactionOpen;
 
         if (evt.eventType === 'back') {
           if (isReactionOpen) {
@@ -2940,12 +2960,40 @@ export const VideoPlayerScreen = () => {
               setIsSpeedModalOpen(true);
               break;
             }
-            if (!showControlsRef.current && !isPlayerInitialized) {
-              togglePlayback().catch(() => {});
+            if (isChatFocusedRef.current) {
+              setIsChatOpen(true);
+              break;
             }
+            if (isReactFocusedRef.current) {
+              clearReactionError();
+              analyticsService
+                .track('watch_party_reaction_panel_opened' as any, {
+                  role: isWatchPartyHost ? 'host' : 'participant',
+                })
+                .catch(() => {});
+              setIsReactionOpen(true);
+              break;
+            }
+            if (!showControlsRef.current) {
+              setShowControls(true);
+              break;
+            }
+            togglePlayback().catch(() => {});
             break;
 
           case 'up':
+            resetHideTimer();
+            if (
+              showControlsRef.current &&
+              !isBackFocusedRef.current &&
+              !isCCFocusedRef.current &&
+              !isAudioFocusedRef.current &&
+              !isQualityFocusedRef.current &&
+              !isSpeedFocusedRef.current
+            ) {
+              backButtonRef.current?.requestTVFocus?.();
+            }
+            break;
           case 'down':
           case 'left':
           case 'right':
@@ -3083,7 +3131,7 @@ export const VideoPlayerScreen = () => {
       )}
 
       {/* Header Overlay at zIndex: 10 */}
-      {showControls && (
+      {showControls && !isChatOpen && !isReactionOpen && (
         <TVFocusGuideView
           style={styles.overlayContainer}
           pointerEvents="box-none"
@@ -3103,7 +3151,6 @@ export const VideoPlayerScreen = () => {
                 styles.backButton,
                 isBackFocused && styles.backButtonFocused,
               ]}
-              hasTVPreferredFocus
               onFocus={handleBackFocus}
               onBlur={() => setIsBackFocused(false)}
               onPress={handleBack}
@@ -3144,12 +3191,24 @@ export const VideoPlayerScreen = () => {
                   driftMs={lastDriftResult?.driftMs}
                 />
                 <TouchableOpacity
+                  onFocus={() => {
+                    isChatFocusedRef.current = true;
+                  }}
+                  onBlur={() => {
+                    isChatFocusedRef.current = false;
+                  }}
                   onPress={() => setIsChatOpen(true)}
                   style={styles.chatButton}
                   testID="player-watch-party-chat-button">
                   <Text style={styles.chatButtonText}>CHAT</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  onFocus={() => {
+                    isReactFocusedRef.current = true;
+                  }}
+                  onBlur={() => {
+                    isReactFocusedRef.current = false;
+                  }}
                   onPress={() => { clearReactionError(); analyticsService.track('watch_party_reaction_panel_opened' as any, {role: isWatchPartyHost ? 'host' : 'participant'}).catch(() => {}); setIsReactionOpen(true); }}
                   style={styles.chatButton}
                   role="button"
@@ -3336,7 +3395,7 @@ export const VideoPlayerScreen = () => {
           </TVFocusGuideView>
 
           {/* Bottom Controls Bar with PlayerSeekBar */}
-          <PlayerSeekBar
+          {/* <PlayerSeekBar
             type={activeSeekbarType}
             currentTime={playbackTime}
             duration={playbackDuration}
@@ -3375,7 +3434,7 @@ export const VideoPlayerScreen = () => {
               resetHideTimer();
             }}
             onInteraction={resetHideTimer}
-          />
+          /> */}
         </TVFocusGuideView>
       )}
       {isChatOpen && isWatchParty && engagementContext ? (

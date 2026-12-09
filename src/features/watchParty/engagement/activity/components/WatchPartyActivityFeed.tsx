@@ -14,6 +14,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
+import {isKeyDown, isSelectEvent} from '../../../../../utils/inputUtils';
 import {WATCH_PARTY_ACTIVITY_TEST_IDS} from '../constants/watchPartyActivity.constants';
 import {useWatchPartyActivityFeed} from '../hooks/useWatchPartyActivityFeed';
 import {watchPartyEngagementMockTransport} from '../../services/watchPartyEngagementMockTransport';
@@ -58,6 +60,43 @@ export const WatchPartyActivityFeed: React.FC<WatchPartyActivityFeedProps> = ({
       listRef.current?.scrollToEnd({animated: true});
     }
   }, [activities.length, clearNewItems]);
+
+  const focusedButtonRef = useRef<'retry' | 'latest' | 'sim' | null>(null);
+
+  useTVEventHandler((evt) => {
+    if (!evt || !isKeyDown(evt.eventKeyAction)) return;
+    if (isSelectEvent(evt.eventType?.toLowerCase())) {
+      const btn = focusedButtonRef.current;
+      if (btn === 'retry') {
+        refresh();
+      } else if (btn === 'latest') {
+        handleReturnToLatest();
+      } else if (btn === 'sim') {
+        const now = new Date().toISOString();
+        watchPartyEngagementMockTransport.simulateEvent({
+          eventId: `sim-part-left-${Date.now()}`,
+          eventType: 'activity_received',
+          feature: 'activity_feed',
+          roomId: context.roomId,
+          roomSessionId: context.roomSessionId,
+          participantId: 'sim-guest-1',
+          eventTimestamp: now,
+          correlationId: `sim-${Date.now()}`,
+          schemaVersion: 1,
+          source: 'mock',
+          payload: {
+            activityType: 'PARTICIPANT_LEFT',
+            payload: {
+              participantId: 'sim-guest-1',
+              displayName: 'Alex',
+              eventType: 'left',
+              timestamp: now,
+            },
+          },
+        });
+      }
+    }
+  });
 
   return (
     <View style={styles.container} testID={WATCH_PARTY_ACTIVITY_TEST_IDS.activityPanel}>
@@ -107,6 +146,12 @@ export const WatchPartyActivityFeed: React.FC<WatchPartyActivityFeedProps> = ({
 
       {hasNewItems ? (
         <TouchableOpacity
+          onFocus={() => {
+            focusedButtonRef.current = 'latest';
+          }}
+          onBlur={() => {
+            focusedButtonRef.current = null;
+          }}
           onPress={handleReturnToLatest}
           style={styles.newItemsBtn}
           testID={WATCH_PARTY_ACTIVITY_TEST_IDS.newItemsIndicator}>
@@ -116,6 +161,12 @@ export const WatchPartyActivityFeed: React.FC<WatchPartyActivityFeedProps> = ({
 
       {__DEV__ ? (
         <TouchableOpacity
+          onFocus={() => {
+            focusedButtonRef.current = 'sim';
+          }}
+          onBlur={() => {
+            focusedButtonRef.current = null;
+          }}
           onPress={() => {
             const now = new Date().toISOString();
             watchPartyEngagementMockTransport.simulateEvent({

@@ -7,7 +7,10 @@ import {
   View,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
-import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
+import {
+  TVFocusGuideView,
+  useTVEventHandler,
+} from '@amazon-devices/react-native-kepler';
 import {Routes} from '../../constants/routes';
 import {HomeContentItem} from '../../data/home';
 import {EpisodeItem} from '../../types/episode';
@@ -120,6 +123,8 @@ export const MovieDetailBody = ({
   primaryActionLabel,
   onWatchPartyPress,
 }: MovieDetailBodyProps) => {
+  const [focusedSeason, setFocusedSeason] = React.useState<number | null>(null);
+  const [focusedEpisodeId, setFocusedEpisodeId] = React.useState<string | null>(null);
   const navigation = useNavigation<any>();
   const inList = isInWatchlist || isFavourite;
   const handleToggleList =
@@ -190,6 +195,10 @@ export const MovieDetailBody = ({
       }
       if (focusedAction === 'trailer') {
         onTrailerPress?.();
+        return;
+      }
+      if (focusedAction === 'watchParty') {
+        onWatchPartyPress?.();
         return;
       }
       if (focusedAction === 'favourites' || focusedAction === 'list') {
@@ -322,7 +331,7 @@ export const MovieDetailBody = ({
           )}
 
           {/* Primary Actions Row */}
-          <View style={styles.actionsGuide}>
+          <TVFocusGuideView style={styles.actionsGuide} autoFocus>
             {/* Play Button */}
             <TouchableOpacity
               style={[
@@ -488,7 +497,7 @@ export const MovieDetailBody = ({
                 {strings.actions.backWithChevron}
               </Text>
             </TouchableOpacity>
-          </View>
+          </TVFocusGuideView>
 
           {toastMessage ? (
             <View style={styles.inlineToast}>
@@ -506,16 +515,23 @@ export const MovieDetailBody = ({
           </Text>
 
           {/* Season Selector Tabs */}
-          <View style={styles.seasonTabsContainer} testID="season-selector">
+          <TVFocusGuideView
+            style={styles.seasonTabsContainer}
+            autoFocus
+            testID="season-selector">
             {seasons.map((seasonNum) => {
               const isSelected = seasonNum === selectedSeason;
+              const isFocused = focusedSeason === seasonNum;
               return (
                 <TouchableOpacity
                   key={`season-${seasonNum}`}
                   style={[
                     styles.seasonTab,
                     isSelected && styles.seasonTabSelected,
+                    isFocused && styles.seasonTabFocused,
                   ]}
+                  onFocus={() => setFocusedSeason(seasonNum)}
+                  onBlur={() => setFocusedSeason(null)}
                   onPress={() => onSelectSeason?.(seasonNum)}
                   activeOpacity={0.8}
                   accessibilityRole="tab"
@@ -525,13 +541,14 @@ export const MovieDetailBody = ({
                     style={[
                       styles.seasonTabText,
                       isSelected && styles.seasonTabTextSelected,
+                      isFocused && styles.seasonTabTextFocused,
                     ]}>
                     {strings.nextEpisode.seasonTitle(seasonNum)}
                   </Text>
                 </TouchableOpacity>
               );
             })}
-          </View>
+          </TVFocusGuideView>
 
           {/* Episode List */}
           <View style={styles.episodesSection}>
@@ -546,9 +563,10 @@ export const MovieDetailBody = ({
                 </Text>
               </View>
             ) : (
-              <FlatList
-                horizontal
-                data={episodes}
+              <TVFocusGuideView autoFocus trapFocusRight>
+                <FlatList
+                  horizontal
+                  data={episodes}
                 keyExtractor={(ep) => ep.id || `ep-${ep.episodeNumber}`}
                 testID="episode-list"
                 showsHorizontalScrollIndicator={false}
@@ -562,7 +580,12 @@ export const MovieDetailBody = ({
 
                   return (
                     <TouchableOpacity
-                      style={styles.episodeCard}
+                      style={[
+                        styles.episodeCard,
+                        focusedEpisodeId === ep.id && styles.episodeCardFocused,
+                      ]}
+                      onFocus={() => setFocusedEpisodeId(ep.id)}
+                      onBlur={() => setFocusedEpisodeId(null)}
                       onPress={() => onPlayEpisode?.(ep)}
                       activeOpacity={0.9}
                       accessibilityRole="button"
@@ -625,6 +648,7 @@ export const MovieDetailBody = ({
                   );
                 }}
               />
+              </TVFocusGuideView>
             )}
           </View>
         </View>
@@ -636,9 +660,10 @@ export const MovieDetailBody = ({
           <Text style={styles.sectionTitle}>
             {strings.movieDetail.castCrew}
           </Text>
-          <FlatList
-            horizontal
-            data={castMembers}
+          <TVFocusGuideView autoFocus trapFocusRight>
+            <FlatList
+              horizontal
+              data={castMembers}
             keyExtractor={(item) => item.id}
             testID="cast-crew-list"
             showsHorizontalScrollIndicator={false}
@@ -657,6 +682,7 @@ export const MovieDetailBody = ({
               </View>
             )}
           />
+          </TVFocusGuideView>
         </View>
       )}
 
@@ -665,9 +691,10 @@ export const MovieDetailBody = ({
         <Text style={styles.sectionTitle}>
           {strings.movieDetail.moreLikeThis}
         </Text>
-        <FlatList
-          horizontal
-          data={recommendations}
+        <TVFocusGuideView autoFocus trapFocusRight>
+          <FlatList
+            horizontal
+            data={recommendations}
           keyExtractor={(item) => `rec-${item.id}`}
           testID="recommendations-list"
           renderItem={({item, index}) => (
@@ -687,7 +714,8 @@ export const MovieDetailBody = ({
           )}
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.recList}
-        />
+          />
+        </TVFocusGuideView>
       </View>
     </View>
   );

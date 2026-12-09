@@ -187,17 +187,25 @@ export const NextEpisodeModal: React.FC<NextEpisodeModalProps> = ({
     }
   };
 
+  if (!isOpen) {
+    return null;
+  }
+
   return (
-    <Modal
-      visible={isOpen}
-      transparent
-      animationType="fade"
-      onRequestClose={onCancel}>
-      <View style={styles.overlay} testID="next-episode-overlay">
-        <TVFocusGuideView
-          style={styles.modalCard}
-          autoFocus
-          testID="next-episode-modal">
+    <View
+      style={[
+        styles.overlay,
+        {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100},
+      ]}
+      testID="next-episode-overlay">
+      <TVFocusGuideView
+        style={styles.modalCard}
+        autoFocus
+        trapFocusLeft
+        trapFocusRight
+        trapFocusUp
+        trapFocusDown
+        testID="next-episode-modal">
           {/* Header */}
           <View style={styles.headerRow}>
             <View style={styles.badge}>
@@ -647,7 +655,6 @@ export const NextEpisodeModal: React.FC<NextEpisodeModalProps> = ({
             </TVFocusGuideView>
           </TVFocusGuideView>
         </TVFocusGuideView>
-      </View>
-    </Modal>
+    </View>
   );
 };

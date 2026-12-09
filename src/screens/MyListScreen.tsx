@@ -419,7 +419,10 @@ export const MyListScreen = () => {
         />
         <TVFocusGuideView
           ref={contentGuideRef}
-          style={styles.contentGuide}>
+          style={styles.contentGuide}
+          autoFocus
+          trapFocusRight
+          trapFocusDown>
           <FlatList
             data={filteredItems}
             keyExtractor={(item) => `watchlist-${item.id}`}

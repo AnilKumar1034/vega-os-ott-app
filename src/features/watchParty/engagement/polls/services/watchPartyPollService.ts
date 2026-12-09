@@ -737,6 +737,54 @@ class WatchPartyPollService {
     return ok(results, correlationId);
   }
 
+  /**
+   * __DEV__ helper: simulates adding (+1) or removing (-1) a mock participant vote
+   * so TV remote testing can verify live result bars increasing and decreasing.
+   */
+  simulateDevVote(
+    context: WatchPartyEngagementContext,
+    pollId: string,
+    optionId: string,
+    delta: 1 | -1,
+  ): void {
+    const sessionPolls = this.getSessionPollsMap(context.roomId, context.roomSessionId);
+    const poll = sessionPolls.get(pollId);
+    if (!poll || poll.pollStatus !== 'ACTIVE') {
+      return;
+    }
+    const votesMap = this.getPollVotesMap(pollId);
+    const nowIso = new Date(this.nowProvider()).toISOString();
+
+    if (delta === 1) {
+      const simId = `dev_sim_${this.nowProvider()}_${Math.random().toString(36).slice(2, 6)}`;
+      votesMap.set(simId, {
+        voteId: `vote_${simId}`,
+        pollId,
+        roomId: context.roomId,
+        roomSessionId: context.roomSessionId,
+        participantId: simId,
+        optionId,
+        submittedAt: nowIso,
+        correlationId: makeCorrelationId('dev_sim'),
+        voteStatus: 'accepted',
+      });
+    } else {
+      // Remove the most recent simulated vote for this option (or any vote for this option)
+      const matchingKey = Array.from(votesMap.entries())
+        .reverse()
+        .find(([, v]) => v.optionId === optionId)?.[0];
+      if (matchingKey) {
+        votesMap.delete(matchingKey);
+      }
+    }
+
+    sessionPolls.set(pollId, {
+      ...poll,
+      totalVoteCount: votesMap.size,
+    });
+    this.notifyListeners(context.roomId, context.roomSessionId);
+  }
+
   cleanupSession(roomId: string, roomSessionId: string): void {
     const key = getRoomSessionKey(roomId, roomSessionId);
     const unsub = this.transportUnsubscribes.get(key);

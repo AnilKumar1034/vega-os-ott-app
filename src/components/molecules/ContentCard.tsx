@@ -445,7 +445,13 @@ export const ContentCard = ({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={title}>
-      <Image source={image} style={styles.image} resizeMode="cover" />
+      <Image
+        source={image}
+        style={styles.image}
+        resizeMode="cover"
+        blurRadius={18}
+      />
+      <Image source={image} style={styles.image} resizeMode="contain" />
       <View style={styles.imageShade} />
 
       {badge && (

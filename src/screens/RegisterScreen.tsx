@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -8,12 +8,15 @@ import {
   View,
 } from 'react-native';
 import {useRoute} from '@react-navigation/native';
-import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
+import {
+  TVFocusGuideView,
+  useTVEventHandler,
+} from '@amazon-devices/react-native-kepler';
 import {useAuth} from '../context/authContext';
 import {Routes} from '../constants/routes';
 import {strings} from '../constants/strings';
 import {colors} from '../theme/colors';
-import {sanitizeEmailInput} from '../utils/inputUtils';
+import {isKeyDown, isSelectEvent, sanitizeEmailInput} from '../utils/inputUtils';
 import {formatAuthErrorMessage} from '../services/authService';
 import {styles} from './RegisterScreen.styles';
 
@@ -50,6 +53,23 @@ export const RegisterScreen = ({navigation}: Props) => {
   const [loading, setLoading] = useState(false);
 
   const [focusedField, setFocusedField] = useState<string | null>('username');
+  const focusedFieldRef = useRef<string | null>(null);
+  focusedFieldRef.current = focusedField;
+
+  useTVEventHandler((evt) => {
+    if (!evt || !isKeyDown(evt.eventKeyAction)) return;
+    if (isSelectEvent(evt.eventType?.toLowerCase())) {
+      if (focusedFieldRef.current === 'switch') {
+        navigation.navigate(Routes.Login, {
+          redirectTo: route.params?.redirectTo,
+        });
+      } else if (focusedFieldRef.current === 'submit') {
+        handleRegister();
+      } else if (focusedFieldRef.current?.startsWith('sub-')) {
+        setSubscription(focusedFieldRef.current.slice(4));
+      }
+    }
+  });
 
   const handleEmailChange = (text: string) => {
     setEmail(sanitizeEmailInput(text));

@@ -119,17 +119,25 @@ export const VideoQualityModal: React.FC<VideoQualityModalProps> = ({
     return null;
   }
 
+  if (!isOpen) {
+    return null;
+  }
+
   return (
-    <Modal
-      visible={isOpen}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}>
-      <View style={styles.overlay} testID="video-quality-modal-overlay">
-        <TVFocusGuideView
-          style={styles.modalCard}
-          autoFocus
-          testID="video-quality-modal">
+    <View
+      style={[
+        styles.overlay,
+        {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100},
+      ]}
+      testID="video-quality-modal-overlay">
+      <TVFocusGuideView
+        style={styles.modalCard}
+        autoFocus
+        trapFocusLeft
+        trapFocusRight
+        trapFocusUp
+        trapFocusDown
+        testID="video-quality-modal">
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.iconBadge}>
@@ -237,8 +245,7 @@ export const VideoQualityModal: React.FC<VideoQualityModalProps> = ({
               {strings.videoQuality.close}
             </Text>
           </TouchableOpacity>
-        </TVFocusGuideView>
-      </View>
-    </Modal>
+      </TVFocusGuideView>
+    </View>
   );
 };

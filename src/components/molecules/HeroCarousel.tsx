@@ -1,7 +1,7 @@
 import React, {ReactNode, useEffect, useRef, useState} from 'react';
 import {
   FlatList,
-  ImageBackground,
+  Image,
   ImageSourcePropType,
   Text,
   TouchableOpacity,
@@ -347,11 +347,7 @@ export const HeroCarousel = React.forwardRef<any, HeroCarouselProps>(
   }
 
   return (
-    <ImageBackground
-      source={currentSlide.image}
-      style={styles.container}
-      imageStyle={styles.backgroundImage}
-      testID={testID}>
+    <View style={styles.container} testID={testID}>
       <View style={styles.overlay} />
       <View style={styles.gradientOverlay} />
       <View style={styles.content}>
@@ -364,8 +360,12 @@ export const HeroCarousel = React.forwardRef<any, HeroCarouselProps>(
           )}
         </View>
 
-        <Text style={styles.title}>{currentSlide.title}</Text>
-        <Text style={styles.description}>{currentSlide.description}</Text>
+        <Text style={styles.title} numberOfLines={2} ellipsizeMode="tail">
+          {currentSlide.title}
+        </Text>
+        <Text style={styles.description} numberOfLines={2} ellipsizeMode="tail">
+          {currentSlide.description}
+        </Text>
 
         {currentSlide.meta && currentSlide.meta.length > 0 && (
           <FlatList
@@ -382,7 +382,9 @@ export const HeroCarousel = React.forwardRef<any, HeroCarouselProps>(
 
         <TVFocusGuideView
           ref={ref}
-          style={styles.actionsRow}>
+          style={styles.actionsRow}
+          autoFocus
+          trapFocusRight>
           <View style={styles.actionsWrap}>
             <View style={styles.actions}>
               <TouchableOpacity
@@ -513,6 +515,7 @@ export const HeroCarousel = React.forwardRef<any, HeroCarouselProps>(
           )}
         </TVFocusGuideView>
       </View>
-    </ImageBackground>
+      <Image source={currentSlide.image} style={styles.backgroundImage} />
+    </View>
   );
 });

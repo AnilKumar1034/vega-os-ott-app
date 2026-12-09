@@ -47,12 +47,12 @@ export const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.3)',
   },
   closeButtonFocused: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.focusRing,
     borderColor: colors.white,
     transform: [{scale: 1.08}],
-    shadowColor: colors.white,
+    shadowColor: colors.focusRing,
     shadowOffset: {width: 0, height: 0},
-    shadowOpacity: 0.6,
+    shadowOpacity: 0.7,
     shadowRadius: 8,
     elevation: 8,
   },
@@ -145,8 +145,8 @@ export const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   categoryTabFocused: {
-    borderColor: colors.white,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    borderColor: colors.focusRing,
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
     transform: [{scale: 1.05}],
   },
   categoryTabActive: {
@@ -187,8 +187,8 @@ export const styles = StyleSheet.create({
     position: 'relative',
   },
   previewFocused: {
-    borderColor: colors.white,
-    shadowColor: colors.white,
+    borderColor: colors.focusRing,
+    shadowColor: colors.focusRing,
   },
   previewImage: {
     ...StyleSheet.absoluteFillObject,
@@ -228,7 +228,7 @@ export const styles = StyleSheet.create({
   },
   navButtonFocused: {
     borderColor: colors.white,
-    backgroundColor: colors.white,
+    backgroundColor: colors.focusRing,
     transform: [{scale: 1.06}],
   },
   navButtonText: {

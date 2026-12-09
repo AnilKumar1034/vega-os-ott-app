@@ -4,8 +4,10 @@
  * LogiXstream Amazon Vega OS React Native Application
  */
 
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
+import {isKeyDown, isSelectEvent} from '../../../utils/inputUtils';
 import {colors} from '../../../theme/colors';
 import {WATCH_PARTY_TEST_IDS} from '../constants/watchParty.constants';
 import {WatchPartyRoomStatus} from '../types/watchParty.types';
@@ -44,6 +46,17 @@ export const WatchPartyRoomHeader: React.FC<WatchPartyRoomHeaderProps> = ({
     }
   };
 
+  const isBackFocusedRef = useRef(false);
+
+  useTVEventHandler((evt) => {
+    if (!evt) return;
+    if (!isKeyDown(evt.eventKeyAction)) return;
+    const type = evt.eventType?.toLowerCase();
+    if (isSelectEvent(type) && isBackFocusedRef.current) {
+      onBack?.();
+    }
+  });
+
   return (
     <View style={styles.headerContainer} testID={WATCH_PARTY_TEST_IDS.header}>
       <View style={styles.leftRow}>
@@ -53,8 +66,14 @@ export const WatchPartyRoomHeader: React.FC<WatchPartyRoomHeaderProps> = ({
               styles.backButton,
               isBackFocused && styles.backButtonFocused,
             ]}
-            onFocus={() => setIsBackFocused(true)}
-            onBlur={() => setIsBackFocused(false)}
+            onFocus={() => {
+              setIsBackFocused(true);
+              isBackFocusedRef.current = true;
+            }}
+            onBlur={() => {
+              setIsBackFocused(false);
+              isBackFocusedRef.current = false;
+            }}
             onPress={onBack}
             hasTVPreferredFocus={hasPreferredFocus}
             activeOpacity={0.8}

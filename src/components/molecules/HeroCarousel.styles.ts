@@ -6,17 +6,19 @@ import {sizes, spacing} from '../../theme/sizes';
 export const styles = StyleSheet.create({
   container: {
     width: '100%',
-    minHeight: sizes.heroMinHeight,
+    height: sizes.heroMinHeight,
     overflow: 'hidden',
-    justifyContent: 'flex-end',
+    flexDirection: 'row',
     marginTop: spacing.huge,
     borderRadius: spacing.xxxl,
     backgroundColor: colors.cardBackground,
   },
   backgroundImage: {
+    flex: 1,
+    height: '100%',
     borderRadius: spacing.xxxl,
     opacity: 0.9,
-    // resizeMode: 'contain'
+    resizeMode: 'contain',
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
@@ -30,6 +32,7 @@ export const styles = StyleSheet.create({
   },
   content: {
     width: '62%',
+    justifyContent: 'flex-end',
     paddingHorizontal: spacing.heroContentPadding,
     paddingVertical: spacing.extraHuge,
     zIndex: 2,

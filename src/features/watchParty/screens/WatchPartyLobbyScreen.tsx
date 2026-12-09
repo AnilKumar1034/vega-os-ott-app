@@ -307,7 +307,7 @@ export const WatchPartyLobbyScreen: React.FC = () => {
       />
 
       {/* Day 5 Lifecycle Simulator — visible only in DEV builds */}
-      {__DEV__ && (
+      {/* {__DEV__ && (
         <WatchPartyDay5SimulatorPanel
           onSimulateHostLeft={() => {
             resetAllSimOverrides();
@@ -365,7 +365,7 @@ export const WatchPartyLobbyScreen: React.FC = () => {
             setTimeout(() => setSimReconnectState(null), 500);
           }}
         />
-      )}
+      )} */}
     </View>
   );
 };

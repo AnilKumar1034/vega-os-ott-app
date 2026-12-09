@@ -313,7 +313,8 @@ export const styles = StyleSheet.create({
     borderColor: colors.cardBorderLight,
   },
   seasonTabFocused: {
-    borderColor: colors.focusRing,
+    borderWidth: 2,
+    borderColor: colors.white,
     backgroundColor: colors.controlFocusedBackground,
   },
   seasonTabSelected: {
@@ -351,7 +352,7 @@ export const styles = StyleSheet.create({
     borderColor: colors.cardBorder,
   },
   episodeCardFocused: {
-    borderColor: colors.focusRing,
+    borderColor: colors.white,
     borderWidth: spacing.borderThick,
   },
   episodeThumbnailWrapper: {

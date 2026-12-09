@@ -50,7 +50,9 @@ export const ContentRow = React.forwardRef<any, ContentRowProps>(
     return (
       <TVFocusGuideView
         ref={ref}
-        style={styles.guide}>
+        style={styles.guide}
+        autoFocus
+        trapFocusRight>
         <Text style={styles.title}>{row.title}</Text>
         <FlatList
           ref={listRef}

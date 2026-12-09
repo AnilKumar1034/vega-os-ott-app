@@ -161,6 +161,36 @@ export const ShortsScreen = () => {
       return;
     }
 
+    if (isSelectEvent(type)) {
+      if (focusedCategory) {
+        handleCategoryPress(focusedCategory);
+        return;
+      }
+      if (isCloseFocused) {
+        handleClosePlayer();
+        return;
+      }
+      if (focusedNavButton === 'prev') {
+        selectPrevious();
+        return;
+      }
+      if (focusedNavButton === 'next') {
+        selectNext();
+        return;
+      }
+      if (focusedCardId) {
+        const idx = shorts.findIndex((s) => s.id === focusedCardId);
+        if (idx >= 0) {
+          if (isPlayerOpen) {
+            handleRailCardPress(shorts[idx], idx);
+          } else {
+            handleBrowseCardPress(shorts[idx], idx);
+          }
+        }
+        return;
+      }
+    }
+
     if (isPlayerOpen) {
       if (isUpEvent(type)) {
         selectPrevious();
@@ -236,7 +266,7 @@ export const ShortsScreen = () => {
           </View>
 
           {/* Category Tabs */}
-          <View style={styles.categoryScroll}>
+          <TVFocusGuideView style={styles.categoryScroll} autoFocus>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -277,7 +307,7 @@ export const ShortsScreen = () => {
                 );
               })}
             </ScrollView>
-          </View>
+          </TVFocusGuideView>
 
           {/* Loading, Error, Empty, or Multi-Column Browse Grid */}
           {loading ? (
@@ -287,8 +317,9 @@ export const ShortsScreen = () => {
           ) : isEmpty ? (
             <ShortsEmptyState onAction={() => selectCategory('All')} />
           ) : (
-            <FlatList
-              testID={SHORTS_TEST_IDS.browseGrid}
+            <TVFocusGuideView style={{flex: 1}} autoFocus trapFocusUp trapFocusDown>
+              <FlatList
+                testID={SHORTS_TEST_IDS.browseGrid}
               data={shorts}
               keyExtractor={(item) => item.id}
               numColumns={4}
@@ -331,7 +362,8 @@ export const ShortsScreen = () => {
                   </View>
                 );
               }}
-            />
+              />
+            </TVFocusGuideView>
           )}
         </View>
       </View>
@@ -356,7 +388,7 @@ export const ShortsScreen = () => {
       ) : null}
       <View style={styles.ambientOverlay} pointerEvents="none" />
 
-      <TVFocusGuideView style={{flex: 1}} autoFocus>
+      <TVFocusGuideView style={{flex: 1}} autoFocus trapFocusUp trapFocusDown>
         <View style={styles.contentGuide} testID={SHORTS_TEST_IDS.fullScreenPlayer}>
           {!selectedShort && 
           <>

@@ -129,17 +129,25 @@ export const SubtitlesModal: React.FC<SubtitlesModalProps> = ({
     return null;
   }
 
+  if (!isOpen) {
+    return null;
+  }
+
   return (
-    <Modal
-      visible={isOpen}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}>
-      <View style={styles.overlay} testID="subtitles-modal-overlay">
-        <TVFocusGuideView
-          style={styles.modalCard}
-          autoFocus
-          testID="subtitles-modal">
+    <View
+      style={[
+        styles.overlay,
+        {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100},
+      ]}
+      testID="subtitles-modal-overlay">
+      <TVFocusGuideView
+        style={styles.modalCard}
+        autoFocus
+        trapFocusLeft
+        trapFocusRight
+        trapFocusUp
+        trapFocusDown
+        testID="subtitles-modal">
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.iconBadge}>
@@ -228,8 +236,7 @@ export const SubtitlesModal: React.FC<SubtitlesModalProps> = ({
               {strings.subtitles.close}
             </Text>
           </TouchableOpacity>
-        </TVFocusGuideView>
-      </View>
-    </Modal>
+      </TVFocusGuideView>
+    </View>
   );
 };

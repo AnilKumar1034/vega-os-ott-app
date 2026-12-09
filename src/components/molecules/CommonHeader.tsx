@@ -113,6 +113,8 @@ export const CommonHeader = ({
     }
     const type = evt.eventType?.toLowerCase();
     if (isSelectEvent(type)) {
+      isFilterFocusedRef.current = false;
+      setIsFilterFocused(false);
       onFilterPress?.();
     } else if (type === 'down' || isBackEvent(type)) {
       onFocusEscapeDown?.();
@@ -156,7 +158,11 @@ export const CommonHeader = ({
                 styles.filterButton,
                 (focused || isFilterFocused) && styles.filterButtonFocused,
               ]}
-              onPress={onFilterPress}
+              onPress={() => {
+                isFilterFocusedRef.current = false;
+                setIsFilterFocused(false);
+                onFilterPress?.();
+              }}
               onFocus={() => {
                 setIsFilterFocused(true);
                 isFilterFocusedRef.current = true;

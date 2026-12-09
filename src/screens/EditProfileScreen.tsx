@@ -28,7 +28,7 @@ import {
   DEFAULT_KIDS_MATURITY_LIMIT,
 } from '../types/maturity';
 import {colors} from '../theme/colors';
-import {isBackEvent, isKeyDown, sanitizeEmailInput} from '../utils/inputUtils';
+import {isBackEvent, isKeyDown, isSelectEvent, sanitizeEmailInput} from '../utils/inputUtils';
 import {styles} from './EditProfileScreen.styles';
 
 interface PreferenceToggleProps {
@@ -120,6 +120,8 @@ export const EditProfileScreen = () => {
     'save' | 'delete' | null
   >(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const focusedIdRef = useRef<string | null>(null);
+  focusedIdRef.current = focusedId;
 
   const isPinLockActive = Boolean(
     activeProfile?.isKids &&
@@ -168,6 +170,27 @@ export const EditProfileScreen = () => {
         return;
       }
       leaveEditor();
+      return;
+    }
+
+    if (isSelectEvent(type)) {
+      const id = focusedIdRef.current;
+      if (!id) return;
+      if (id.startsWith('avatar-')) {
+        setAvatar(id.slice(7));
+      } else if (id === 'kids') {
+        setIsKids((prev) => !prev);
+      } else if (id.startsWith('maturity-')) {
+        setKidsMaturityLimit(id.slice(9) as any);
+      } else if (id.startsWith('theme-')) {
+        setThemePreference(id.slice(6) as any);
+      } else if (id === 'cancel') {
+        leaveEditor();
+      } else if (id === 'save') {
+        handleSave();
+      } else if (id === 'delete') {
+        setShowDeleteDialog(true);
+      }
     }
   });
 

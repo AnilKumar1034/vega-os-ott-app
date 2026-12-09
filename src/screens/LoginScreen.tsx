@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {
   ActivityIndicator,
   Text,
@@ -7,12 +7,15 @@ import {
   View,
 } from 'react-native';
 import {useRoute} from '@react-navigation/native';
-import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
+import {
+  TVFocusGuideView,
+  useTVEventHandler,
+} from '@amazon-devices/react-native-kepler';
 import {useAuth} from '../context/authContext';
 import {Routes} from '../constants/routes';
 import {strings} from '../constants/strings';
 import {colors} from '../theme/colors';
-import {sanitizeEmailInput} from '../utils/inputUtils';
+import {isKeyDown, isSelectEvent, sanitizeEmailInput} from '../utils/inputUtils';
 import {formatAuthErrorMessage} from '../services/authService';
 import {styles} from './LoginScreen.styles';
 
@@ -79,6 +82,22 @@ export const LoginScreen = ({navigation}: Props) => {
       setLoading(false);
     }
   };
+
+  const focusedFieldRef = useRef<string | null>(null);
+  focusedFieldRef.current = focusedField;
+
+  useTVEventHandler((evt) => {
+    if (!evt || !isKeyDown(evt.eventKeyAction)) return;
+    if (isSelectEvent(evt.eventType?.toLowerCase())) {
+      if (focusedFieldRef.current === 'switch') {
+        navigation.navigate(Routes.Register, {
+          redirectTo: route.params?.redirectTo,
+        });
+      } else if (focusedFieldRef.current === 'submit') {
+        handleLogin();
+      }
+    }
+  });
 
   return (
     <View style={styles.container} testID="login-screen">

@@ -18,7 +18,10 @@ export type WatchPartyActivityType =
   | 'ROOM_SYSTEM_EVENT'
   | 'POLL_PUBLISHED'
   | 'POLL_CLOSED'
-  | 'POLL_EXPIRED';
+  | 'POLL_EXPIRED'
+  | 'TRIVIA_SESSION_STARTED'
+  | 'TRIVIA_QUESTION_PUBLISHED'
+  | 'TRIVIA_SESSION_COMPLETED';
 
 export interface WatchPartyChatActivityPayload {
   messageId: string;
@@ -60,12 +63,20 @@ export interface WatchPartyPollActivityPayload {
   timestamp: string;
 }
 
+export interface WatchPartyTriviaActivityPayload {
+  triviaSessionId: string;
+  title: string;
+  questionId?: string;
+  timestamp: string;
+}
+
 export type WatchPartyActivityPayload =
   | WatchPartyChatActivityPayload
   | WatchPartyReactionActivityPayload
   | WatchPartyParticipantActivityPayload
   | WatchPartySystemActivityPayload
-  | WatchPartyPollActivityPayload;
+  | WatchPartyPollActivityPayload
+  | WatchPartyTriviaActivityPayload;
 
 export interface WatchPartyActivityBase<
   TType extends WatchPartyActivityType,
@@ -93,9 +104,12 @@ export type WatchPartyActivityEntry =
   | WatchPartyActivityBase<'POLL_PUBLISHED', WatchPartyPollActivityPayload>
   | WatchPartyActivityBase<'POLL_CLOSED', WatchPartyPollActivityPayload>
   | WatchPartyActivityBase<'POLL_EXPIRED', WatchPartyPollActivityPayload>
+  | WatchPartyActivityBase<'TRIVIA_SESSION_STARTED', WatchPartyTriviaActivityPayload>
+  | WatchPartyActivityBase<'TRIVIA_QUESTION_PUBLISHED', WatchPartyTriviaActivityPayload>
+  | WatchPartyActivityBase<'TRIVIA_SESSION_COMPLETED', WatchPartyTriviaActivityPayload>
   | WatchPartyActivityBase<'HOST_ANNOUNCEMENT', WatchPartySystemActivityPayload>
   | WatchPartyActivityBase<'ROOM_SYSTEM_EVENT', WatchPartySystemActivityPayload>;
 
 export type WatchPartyActivityContext = WatchPartyEngagementContext;
 export type WatchPartyActivityResult<T> = WatchPartyEngagementResult<T>;
-export type WatchPartyEngagementTab = 'CHAT' | 'ACTIVITY' | 'POLLS';
+export type WatchPartyEngagementTab = 'CHAT' | 'ACTIVITY' | 'POLLS' | 'TRIVIA';

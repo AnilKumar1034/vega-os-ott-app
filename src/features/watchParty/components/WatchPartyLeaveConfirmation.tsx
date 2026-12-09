@@ -4,16 +4,19 @@
  * LogiXstream Amazon Vega OS React Native Application
  */
 
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {
   ActivityIndicator,
-  Modal,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
+import {
+  TVFocusGuideView,
+  useTVEventHandler,
+} from '@amazon-devices/react-native-kepler';
+import {isBackEvent, isKeyDown, isSelectEvent} from '../../../utils/inputUtils';
 import {colors} from '../../../theme/colors';
 import {WATCH_PARTY_TEST_IDS} from '../constants/watchParty.constants';
 
@@ -29,21 +32,44 @@ export const WatchPartyLeaveConfirmation: React.FC<
   WatchPartyLeaveConfirmationProps
 > = ({visible, isHost = false, isLeaving = false, onStay, onLeave}) => {
   const [focusedButton, setFocusedButton] = useState<'stay' | 'leave'>('stay');
+  const focusedButtonRef = useRef<'stay' | 'leave'>('stay');
+  focusedButtonRef.current = focusedButton;
+
+  useTVEventHandler((evt) => {
+    if (!visible || !evt) return;
+    if (!isKeyDown(evt.eventKeyAction)) return;
+    const type = evt.eventType?.toLowerCase();
+    if (isBackEvent(type)) {
+      onStay();
+      return;
+    }
+    if (isSelectEvent(type)) {
+      if (focusedButtonRef.current === 'leave') {
+        onLeave();
+      } else {
+        onStay();
+      }
+    }
+  });
 
   if (!visible) {
     return null;
   }
 
   return (
-    <Modal
-      transparent
-      animationType="fade"
-      visible={visible}
-      onRequestClose={onStay}>
-      <View
-        style={styles.overlay}
-        testID={WATCH_PARTY_TEST_IDS.leaveConfirmModal}>
-        <TVFocusGuideView style={styles.card} autoFocus>
+    <View
+      style={[
+        styles.overlay,
+        {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100},
+      ]}
+      testID={WATCH_PARTY_TEST_IDS.leaveConfirmModal}>
+      <TVFocusGuideView
+        style={styles.card}
+        autoFocus
+        trapFocusLeft
+        trapFocusRight
+        trapFocusUp
+        trapFocusDown>
           <View style={styles.headerArea}>
             <View
               style={[
@@ -107,9 +133,8 @@ export const WatchPartyLeaveConfirmation: React.FC<
               )}
             </TouchableOpacity>
           </View>
-        </TVFocusGuideView>
-      </View>
-    </Modal>
+      </TVFocusGuideView>
+    </View>
   );
 };
 

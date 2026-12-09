@@ -196,20 +196,38 @@ export const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
     backgroundColor: colors.darkCardBackground,
   },
+  filterBarContainer: {
+    marginHorizontal: 24,
+    marginTop: 4,
+    marginBottom: 10,
+  },
+  filterBarContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+    gap: 12,
+  },
   categoryOption: {
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
   filterDivider: {
     height: spacing.borderThin,
     marginVertical: spacing.sm,
     backgroundColor: colors.cardBorder,
   },
-  categoryOptionSelected: {backgroundColor: colors.heroAccent},
+  categoryOptionSelected: {
+    backgroundColor: colors.heroAccent,
+    borderColor: colors.heroAccent,
+  },
   categoryOptionFocused: {
-    borderWidth: spacing.borderThin,
     borderColor: colors.focusRing,
-    backgroundColor: colors.cardBackgroundSubtle,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    transform: [{scale: 1.001}],
   },
   categoryOptionText: {
     color: colors.textPrimary,

@@ -38,6 +38,7 @@ export const styles = StyleSheet.create({
   },
   topHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     paddingTop: spacing.xs,
   },

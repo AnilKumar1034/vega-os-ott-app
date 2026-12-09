@@ -4,10 +4,14 @@
  * LogiXstream Amazon Vega OS React Native Application
  */
 
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {ScrollView, Text, TouchableOpacity, View} from 'react-native';
 import {useNavigation, useRoute} from '@react-navigation/native';
-import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
+import {
+  TVFocusGuideView,
+  useTVEventHandler,
+} from '@amazon-devices/react-native-kepler';
+import {isBackEvent, isKeyDown, isSelectEvent} from '../../../utils/inputUtils';
 import {Routes} from '../../../constants/routes';
 import {useAuth} from '../../../context/authContext';
 import {useProfile} from '../../../profiles/hooks/useProfile';
@@ -57,6 +61,36 @@ export const WatchPartyCreateScreen: React.FC = () => {
   );
   const [isPrivate, setIsPrivate] = useState<boolean>(true);
   const [focusedControl, setFocusedControl] = useState<string | null>('create');
+  const focusedControlRef = useRef<string | null>(focusedControl);
+  focusedControlRef.current = focusedControl;
+
+  useTVEventHandler((evt) => {
+    if (!evt) return;
+    if (!isKeyDown(evt.eventKeyAction)) return;
+    const type = evt.eventType?.toLowerCase();
+
+    if (isBackEvent(type)) {
+      handleBack();
+      return;
+    }
+
+    if (isSelectEvent(type)) {
+      const ctrl = focusedControlRef.current;
+      if (!ctrl) return;
+      if (ctrl.startsWith('participant_')) {
+        const count = Number(ctrl.slice(12));
+        if (!Number.isNaN(count)) {
+          setMaxParticipants(count);
+        }
+      } else if (ctrl === 'privacy_private') {
+        setIsPrivate(true);
+      } else if (ctrl === 'privacy_public') {
+        setIsPrivate(false);
+      } else if (ctrl === 'create') {
+        handleCreate();
+      }
+    }
+  });
 
   // Check content access for active profile
   const isRestricted =

@@ -4,7 +4,7 @@
  * LogiXstream Amazon Vega OS React Native Application
  */
 
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
@@ -12,6 +12,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
+import {isKeyDown, isSelectEvent} from '../../../utils/inputUtils';
 import {colors} from '../../../theme/colors';
 import {WATCH_PARTY_TEST_IDS} from '../constants/watchParty.constants';
 
@@ -47,6 +49,30 @@ export const WatchPartyLobbyActions: React.FC<WatchPartyLobbyActionsProps> = ({
   const [focusedAction, setFocusedAction] = useState<
     'start' | 'join' | 'refresh' | 'simulate' | 'leave' | null
   >(null);
+  const focusedActionRef = useRef<
+    'start' | 'join' | 'refresh' | 'simulate' | 'leave' | null
+  >(null);
+  focusedActionRef.current = focusedAction;
+
+  useTVEventHandler((evt) => {
+    if (!evt) return;
+    if (!isKeyDown(evt.eventKeyAction)) return;
+    const type = evt.eventType?.toLowerCase();
+    if (isSelectEvent(type)) {
+      const action = focusedActionRef.current;
+      if (action === 'start') {
+        onStartPlayback?.();
+      } else if (action === 'join') {
+        onJoinPlayback?.();
+      } else if (action === 'refresh') {
+        onRefresh();
+      } else if (action === 'simulate') {
+        onSimulateJoin?.();
+      } else if (action === 'leave') {
+        onLeave();
+      }
+    }
+  });
 
   const isPlaybackActive =
     playbackStatus === 'playing' ||
@@ -193,6 +219,7 @@ export const WatchPartyLobbyActions: React.FC<WatchPartyLobbyActionsProps> = ({
 const styles = StyleSheet.create({
   actionRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 16,
     marginTop: 12,
   },

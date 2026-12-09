@@ -6,7 +6,9 @@ export type WatchPartyEngagementEventType =
   | 'activity_received' | 'poll_created' | 'poll_published'
   | 'poll_vote_submitted' | 'poll_vote_updated' | 'poll_closed'
   | 'poll_expired' | 'poll_canceled' | 'poll_results_updated'
-  | 'trivia_started' | 'trivia_answer_submitted';
+  | 'trivia_session_created' | 'trivia_started' | 'trivia_session_completed'
+  | 'trivia_session_canceled' | 'trivia_question_published' | 'trivia_question_locked'
+  | 'trivia_answer_submitted' | 'trivia_answer_revealed' | 'trivia_leaderboard_updated';
 
 export interface WatchPartyEngagementEvent<TPayload = unknown> {
   eventId: string;
