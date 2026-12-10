@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isRoomMember(roomId) {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/watchPartyRooms/$(roomId)/participants/$(request.auth.uid));
+    }
+
+    match /watchPartyRooms/{roomId} {
+      allow read: if isRoomMember(roomId);
+      allow write: if false;
+
+      match /engagementSettings/{settingsId} {
+        allow read: if isRoomMember(roomId);
+        allow write: if false;
+      }
+
+      match /polls/{pollId} {
+        allow read: if isRoomMember(roomId);
+        allow write: if false;
+
+        match /votes/{voteId} {
+          allow read: if isRoomMember(roomId) && voteId == request.auth.uid;
+          allow write: if false;
+        }
+      }
+
+      match /triviaSessions/{sessionId} {
+        allow read: if isRoomMember(roomId);
+        allow write: if false;
+
+        match /questions/{questionId} {
+          allow read: if isRoomMember(roomId);
+          allow write: if false;
+        }
+
+        // Privileged answer keys: never readable or writable by clients
+        match /questionSecrets/{questionId} {
+          allow read, write: if false;
+        }
+
+        match /answers/{answerId} {
+          allow read: if isRoomMember(roomId) && resource.data.userId == request.auth.uid;
+          allow write: if false;
+        }
+
+        match /scores/{participantId} {
+          allow read: if isRoomMember(roomId);
+          allow write: if false;
+        }
+
+        match /results/{resultId} {
+          allow read: if isRoomMember(roomId);
+          allow write: if false;
+        }
+      }
+    }
+  }
+}

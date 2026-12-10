@@ -14,18 +14,19 @@ import {
   onSnapshot,
   orderBy,
   query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
   type Firestore,
 } from 'firebase/firestore';
+import {httpsCallable, type Functions} from 'firebase/functions';
 import {
   deserializeFirestoreTriviaAnswer,
   deserializeFirestoreTriviaQuestion,
   deserializeFirestoreTriviaScore,
   deserializeFirestoreTriviaSession,
 } from '../../shared/serializers/watchPartyFirestoreSerializers';
-import {getWatchPartyFirestore} from '../../shared/services/watchPartyFirestoreClient';
+import {
+  getWatchPartyFirestore,
+  getWatchPartyFunctions,
+} from '../../shared/services/watchPartyFirestoreClient';
 import {
   assertValidFirestoreId,
   WATCH_PARTY_FIRESTORE_PATHS,
@@ -45,7 +46,10 @@ import {
 } from '../types/watchPartyTrivia.types';
 
 export class FirebaseWatchPartyTriviaRepository implements WatchPartyTriviaRepository {
-  constructor(private readonly dbProvider: () => Firestore = getWatchPartyFirestore) {}
+  constructor(
+    private readonly dbProvider: () => Firestore = getWatchPartyFirestore,
+    private readonly functionsProvider: () => Functions = getWatchPartyFunctions,
+  ) {}
 
   async getSession(
     roomId: string,
@@ -191,35 +195,24 @@ export class FirebaseWatchPartyTriviaRepository implements WatchPartyTriviaRepos
   async createSession(session: WatchPartyTriviaSession): Promise<WatchPartyTriviaSession> {
     assertValidFirestoreId(session.roomId, 'roomId');
     assertValidFirestoreId(session.triviaSessionId, 'triviaSessionId');
-    const db = this.dbProvider();
-    const ref = doc(
-      db,
-      WATCH_PARTY_FIRESTORE_PATHS.triviaSession(session.roomId, session.triviaSessionId),
-    );
-    await setDoc(ref, {
-      ...session,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const fn = httpsCallable<
+      {roomId: string; session: WatchPartyTriviaSession},
+      WatchPartyTriviaSession
+    >(this.functionsProvider(), 'createTriviaSession');
+    await fn({roomId: session.roomId, session});
     return session;
   }
 
   async startSession(roomId: string, sessionId: string): Promise<void> {
     assertValidFirestoreId(roomId, 'roomId');
     assertValidFirestoreId(sessionId, 'sessionId');
-    const db = this.dbProvider();
-    const ref = doc(db, WATCH_PARTY_FIRESTORE_PATHS.triviaSession(roomId, sessionId));
-    await updateDoc(ref, {
-      sessionStatus: 'ACTIVE',
-      startedAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const fn = httpsCallable<{roomId: string; sessionId: string}, unknown>(
+      this.functionsProvider(),
+      'startTriviaSession',
+    );
+    await fn({roomId, sessionId});
   }
 
-  /**
-   * Publishes participant-readable question data WITHOUT correctOptionId or explanation.
-   * Authoritative answer keys remain in questionSecrets/{questionId} for Day 4 Cloud Functions.
-   */
   async publishQuestion(
     roomId: string,
     sessionId: string,
@@ -229,96 +222,65 @@ export class FirebaseWatchPartyTriviaRepository implements WatchPartyTriviaRepos
     assertValidFirestoreId(roomId, 'roomId');
     assertValidFirestoreId(sessionId, 'sessionId');
     assertValidFirestoreId(question.questionId, 'questionId');
-    const db = this.dbProvider();
-    const qRef = doc(
-      db,
-      WATCH_PARTY_FIRESTORE_PATHS.triviaQuestion(roomId, sessionId, question.questionId),
-    );
-    await setDoc(qRef, {
-      questionId: question.questionId,
-      triviaSessionId: sessionId,
-      roomId,
-      questionText: question.questionText,
-      questionType: question.questionType,
-      options: question.options,
-      category: question.category,
-      difficulty: question.difficulty,
-      displayOrder: question.displayOrder,
-      points: question.points,
-      timeLimitSeconds: question.timeLimitSeconds,
-      questionStatus: 'ANSWERING',
-      publishedAt: serverTimestamp(),
-      deadlineAt: question.deadlineAt ?? null,
-      createdAt: serverTimestamp(),
-    });
-
-    const sRef = doc(db, WATCH_PARTY_FIRESTORE_PATHS.triviaSession(roomId, sessionId));
-    await updateDoc(sRef, {
-      currentQuestionIndex: questionIndex,
-      updatedAt: serverTimestamp(),
-    });
+    const fn = httpsCallable<
+      {
+        roomId: string;
+        sessionId: string;
+        question: WatchPartyTriviaPublicQuestion;
+        questionIndex: number;
+      },
+      unknown
+    >(this.functionsProvider(), 'publishTriviaQuestion');
+    await fn({roomId, sessionId, question, questionIndex});
   }
 
   async lockQuestion(roomId: string, sessionId: string, questionId: string): Promise<void> {
     assertValidFirestoreId(roomId, 'roomId');
     assertValidFirestoreId(sessionId, 'sessionId');
     assertValidFirestoreId(questionId, 'questionId');
-    const db = this.dbProvider();
-    const qRef = doc(
-      db,
-      WATCH_PARTY_FIRESTORE_PATHS.triviaQuestion(roomId, sessionId, questionId),
-    );
-    await updateDoc(qRef, {
-      questionStatus: 'LOCKED',
-      lockedAt: serverTimestamp(),
-    });
+    const fn = httpsCallable<
+      {roomId: string; sessionId: string; questionId: string},
+      unknown
+    >(this.functionsProvider(), 'lockTriviaQuestion');
+    await fn({roomId, sessionId, questionId});
   }
 
   async completeSession(roomId: string, sessionId: string): Promise<void> {
     assertValidFirestoreId(roomId, 'roomId');
     assertValidFirestoreId(sessionId, 'sessionId');
-    const db = this.dbProvider();
-    const sRef = doc(db, WATCH_PARTY_FIRESTORE_PATHS.triviaSession(roomId, sessionId));
-    await updateDoc(sRef, {
-      sessionStatus: 'COMPLETED',
-      endedAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const fn = httpsCallable<{roomId: string; sessionId: string}, unknown>(
+      this.functionsProvider(),
+      'completeTriviaSession',
+    );
+    await fn({roomId, sessionId});
   }
 
-  /**
-   * Uses deterministic answer document ID `${questionId}_${participantId}`
-   * to prevent duplicate submissions. Authoritative scoring belongs to Day 4 Cloud Functions.
-   */
   async submitAnswer(
     answer: WatchPartyTriviaAnswer,
-    userId?: string,
-    profileId?: string,
+    _userId?: string,
+    _profileId?: string,
   ): Promise<void> {
     assertValidFirestoreId(answer.roomId, 'roomId');
     assertValidFirestoreId(answer.triviaSessionId, 'triviaSessionId');
     assertValidFirestoreId(answer.questionId, 'questionId');
     assertValidFirestoreId(answer.participantId, 'participantId');
-    const db = this.dbProvider();
-    const answerDocId = `${answer.questionId}_${answer.participantId}`;
-    const ref = doc(
-      db,
-      WATCH_PARTY_FIRESTORE_PATHS.triviaAnswers(answer.roomId, answer.triviaSessionId),
-      answerDocId,
-    );
-    await setDoc(ref, {
-      answerId: answer.answerId,
-      clientAnswerId: answer.clientAnswerId ?? null,
-      triviaSessionId: answer.triviaSessionId,
-      questionId: answer.questionId,
+    const fn = httpsCallable<
+      {
+        roomId: string;
+        sessionId: string;
+        questionId: string;
+        selectedOptionId: string;
+        clientAnswerId?: string;
+        correlationId: string;
+      },
+      unknown
+    >(this.functionsProvider(), 'submitTriviaAnswer');
+    await fn({
       roomId: answer.roomId,
-      roomSessionId: answer.roomSessionId,
-      participantId: answer.participantId,
-      userId: userId ?? null,
-      profileId: profileId ?? null,
+      sessionId: answer.triviaSessionId,
+      questionId: answer.questionId,
       selectedOptionId: answer.selectedOptionId,
-      submittedAt: serverTimestamp(),
-      responseStatus: answer.responseStatus,
+      clientAnswerId: answer.clientAnswerId,
       correlationId: answer.correlationId,
     });
   }

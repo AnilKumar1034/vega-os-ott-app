@@ -14,17 +14,17 @@ import {
   onSnapshot,
   orderBy,
   query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
   type Firestore,
 } from 'firebase/firestore';
+import {httpsCallable, type Functions} from 'firebase/functions';
 import {
   deserializeFirestorePoll,
   deserializeFirestorePollVote,
-  serializePollToFirestore,
 } from '../../shared/serializers/watchPartyFirestoreSerializers';
-import {getWatchPartyFirestore} from '../../shared/services/watchPartyFirestoreClient';
+import {
+  getWatchPartyFirestore,
+  getWatchPartyFunctions,
+} from '../../shared/services/watchPartyFirestoreClient';
 import {
   assertValidFirestoreId,
   WATCH_PARTY_FIRESTORE_PATHS,
@@ -37,7 +37,10 @@ import {WatchPartyPollRepository} from '../types/watchPartyPoll.repository.types
 import {WatchPartyPoll, WatchPartyPollVote} from '../types/watchPartyPoll.types';
 
 export class FirebaseWatchPartyPollRepository implements WatchPartyPollRepository {
-  constructor(private readonly dbProvider: () => Firestore = getWatchPartyFirestore) {}
+  constructor(
+    private readonly dbProvider: () => Firestore = getWatchPartyFirestore,
+    private readonly functionsProvider: () => Functions = getWatchPartyFunctions,
+  ) {}
 
   async getPoll(roomId: string, pollId: string): Promise<WatchPartyPoll | null> {
     assertValidFirestoreId(roomId, 'roomId');
@@ -135,80 +138,58 @@ export class FirebaseWatchPartyPollRepository implements WatchPartyPollRepositor
   async createPollDraft(poll: WatchPartyPoll): Promise<WatchPartyPoll> {
     assertValidFirestoreId(poll.roomId, 'roomId');
     assertValidFirestoreId(poll.pollId, 'pollId');
-    const db = this.dbProvider();
-    const ref = doc(db, WATCH_PARTY_FIRESTORE_PATHS.poll(poll.roomId, poll.pollId));
-    const payload = serializePollToFirestore(poll);
-    await setDoc(ref, {
-      ...payload,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const fn = httpsCallable<WatchPartyPoll, WatchPartyPoll>(
+      this.functionsProvider(),
+      'createPoll',
+    );
+    await fn(poll);
     return poll;
   }
 
-  /**
-   * Note: Authoritative host-role enforcement and state transitions
-   * will be moved to Day 4 Cloud Functions.
-   */
   async publishPoll(roomId: string, pollId: string): Promise<void> {
     assertValidFirestoreId(roomId, 'roomId');
     assertValidFirestoreId(pollId, 'pollId');
-    const db = this.dbProvider();
-    const ref = doc(db, WATCH_PARTY_FIRESTORE_PATHS.poll(roomId, pollId));
-    await updateDoc(ref, {
-      pollStatus: 'ACTIVE',
-      publishedAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const fn = httpsCallable<{roomId: string; pollId: string}, unknown>(
+      this.functionsProvider(),
+      'publishPoll',
+    );
+    await fn({roomId, pollId});
   }
 
-  /**
-   * Note: Authoritative host-role enforcement and final result lock
-   * will be moved to Day 4 Cloud Functions.
-   */
   async closePoll(roomId: string, pollId: string): Promise<void> {
     assertValidFirestoreId(roomId, 'roomId');
     assertValidFirestoreId(pollId, 'pollId');
-    const db = this.dbProvider();
-    const ref = doc(db, WATCH_PARTY_FIRESTORE_PATHS.poll(roomId, pollId));
-    await updateDoc(ref, {
-      pollStatus: 'CLOSED',
-      closedAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const fn = httpsCallable<{roomId: string; pollId: string}, unknown>(
+      this.functionsProvider(),
+      'closePoll',
+    );
+    await fn({roomId, pollId});
   }
 
-  /**
-   * Uses deterministic vote document ID = participantId to prevent duplicate votes.
-   * Note: Atomic totalVoteCount aggregation belongs to Day 4 Cloud Functions.
-   */
   async submitVote(
     vote: WatchPartyPollVote,
-    userId?: string,
-    profileId?: string,
+    _userId?: string,
+    _profileId?: string,
   ): Promise<void> {
     assertValidFirestoreId(vote.roomId, 'roomId');
     assertValidFirestoreId(vote.pollId, 'pollId');
     assertValidFirestoreId(vote.participantId, 'participantId');
-    const db = this.dbProvider();
-    const ref = doc(
-      db,
-      WATCH_PARTY_FIRESTORE_PATHS.pollVote(vote.roomId, vote.pollId, vote.participantId),
-    );
-    await setDoc(ref, {
-      voteId: vote.voteId,
-      clientVoteId: vote.clientVoteId ?? null,
-      pollId: vote.pollId,
+    const fn = httpsCallable<
+      {
+        roomId: string;
+        pollId: string;
+        optionId: string;
+        clientVoteId?: string;
+        correlationId: string;
+      },
+      unknown
+    >(this.functionsProvider(), 'submitPollVote');
+    await fn({
       roomId: vote.roomId,
-      roomSessionId: vote.roomSessionId,
-      participantId: vote.participantId,
-      userId: userId ?? null,
-      profileId: profileId ?? null,
-      selectedOptionId: vote.optionId,
-      submittedAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      pollId: vote.pollId,
+      optionId: vote.optionId,
+      clientVoteId: vote.clientVoteId,
       correlationId: vote.correlationId,
-      voteStatus: vote.voteStatus,
     });
   }
 }
