@@ -2,6 +2,7 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   ActivityIndicator,
   BackHandler,
+  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
@@ -178,12 +179,16 @@ export const EditProfileScreen = () => {
       if (!id) return;
       if (id.startsWith('avatar-')) {
         setAvatar(id.slice(7));
-      } else if (id === 'kids') {
+      } else if (id === 'kids-toggle') {
         setIsKids((prev) => !prev);
       } else if (id.startsWith('maturity-')) {
         setKidsMaturityLimit(id.slice(9) as any);
       } else if (id.startsWith('theme-')) {
         setThemePreference(id.slice(6) as any);
+      } else if (id === 'notifications') {
+        setNotificationsEnabled((prev) => !prev);
+      } else if (id === 'autoplay') {
+        setAutoplayEnabled((prev) => !prev);
       } else if (id === 'cancel') {
         leaveEditor();
       } else if (id === 'save') {
@@ -297,8 +302,12 @@ export const EditProfileScreen = () => {
       compactHeader
       preferContentFocus
       showSearch={false}>
+     <ScrollView
+          style={{flex: 1}}
+          contentContainerStyle={{flexGrow: 1, paddingBottom: 32}}
+          showsVerticalScrollIndicator={false}>   
       <TVFocusGuideView style={styles.container} autoFocus>
-        <View style={styles.card}>
+          <View style={styles.card}>
           <View style={styles.avatarPanel}>
             <View style={styles.avatarHeading}>
               <Text style={styles.sectionTitle}>
@@ -649,6 +658,7 @@ export const EditProfileScreen = () => {
           testID="edit-profile-pin-dialog"
         />
       </TVFocusGuideView>
+      </ScrollView>
     </ScreenLayout>
   );
 };

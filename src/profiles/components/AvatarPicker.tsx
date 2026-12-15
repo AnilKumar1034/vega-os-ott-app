@@ -1,6 +1,10 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {Text, TouchableOpacity, View} from 'react-native';
-import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
+import {
+  TVFocusGuideView,
+  useTVEventHandler,
+} from '@amazon-devices/react-native-kepler';
+import {isKeyDown, isSelectEvent} from '../../utils/inputUtils';
 import {strings} from '../../constants/strings';
 import {PROFILE_AVATARS, ProfileAvatarConfig} from '../data/profileAvatars';
 import {styles} from './AvatarPicker.styles';
@@ -17,6 +21,17 @@ export const AvatarPicker = ({
   label = strings.profiles.avatarLabel,
 }: AvatarPickerProps) => {
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const focusedIdRef = useRef<string | null>(null);
+  focusedIdRef.current = focusedId;
+
+  useTVEventHandler((evt) => {
+    if (!evt || !isKeyDown(evt.eventKeyAction)) {
+      return;
+    }
+    if (isSelectEvent(evt.eventType?.toLowerCase()) && focusedIdRef.current) {
+      onSelectAvatar(focusedIdRef.current);
+    }
+  });
 
   return (
     <View style={styles.container}>

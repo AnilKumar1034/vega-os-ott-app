@@ -4,10 +4,11 @@
  * LogiXstream Amazon Vega OS React Native Application
  */
 
-import React, {useCallback, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
 import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
 import {isKeyDown, isSelectEvent} from '../../../../../utils/inputUtils';
+import {logWatchPartyAuthToken} from '../../shared/services/watchPartyFirestoreClient';
 import {WatchPartyEngagementContext} from '../../types/watchPartyEngagement.types';
 import {WATCH_PARTY_POLL_LIMITS, WATCH_PARTY_POLL_TEST_IDS} from '../constants/watchPartyPoll.constants';
 import {useWatchPartyActivePoll, useWatchPartyPollResults} from '../hooks/useWatchPartyActivePoll';
@@ -85,6 +86,10 @@ export const WatchPartyPollPanel: React.FC<WatchPartyPollPanelProps> = ({context
   const [localError, setLocalError] = useState<string | null>(null);
 
   const isHost = context.participantRole === 'host';
+
+  useEffect(() => {
+    logWatchPartyAuthToken();
+  }, []);
 
   const handleAddOption = useCallback(() => {
     if (options.length >= WATCH_PARTY_POLL_LIMITS.defaultMaxOptions) {

@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {FlatList, ImageBackground, View} from 'react-native';
+import {FlatList, ImageBackground, Text, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {TVFocusGuideView, useTVEventHandler} from '@amazon-devices/react-native-kepler';
 import {CommonHeader} from '../components/molecules/CommonHeader';
@@ -16,6 +16,7 @@ import {
 import {AppDetails} from '../constants/appDetails';
 import {strings} from '../constants/strings';
 import {useAuth} from '../context/authContext';
+import {logWatchPartyAuthToken} from '../features/watchParty/engagement/shared/services/watchPartyFirestoreClient';
 import {useProfile} from '../profiles/hooks/useProfile';
 import {
   fetchFavouriteItems,
@@ -88,6 +89,16 @@ export const HomeScreen = () => {
   const [shortsItems, setShortsItems] = useState<ShortsItem[]>(() =>
     MOCK_SHORTS_DATA.filter((s) => s.status === 'published').slice(0, 8),
   );
+
+  const [devFirebaseToken, setDevFirebaseToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    logWatchPartyAuthToken().then(token => {
+      if (token) {
+        setDevFirebaseToken(token);
+      }
+    });
+  }, []);
 
   useEffect(() => {
     let isCurrent = true;
@@ -542,28 +553,37 @@ export const HomeScreen = () => {
             data={filteredRows}
             keyExtractor={(row) => row.id}
             ListHeaderComponent={
-              filteredHeroSlides.length > 0 ? (
-                <HeroCarousel
-                  ref={heroRef}
-                  slides={filteredHeroSlides}
-                  onContentFocus={handleHeroFocus}
-                  onLibraryChange={() => {
-                    loadLibraryState();
-                  }}
-                  isMenuOpen={isMenuExpanded}
-                  isPaused={isAnyCardFocused}
-                  shouldPreferFocus={
-                    lastFocusedRow === 'hero' &&
-                    !isMenuExpanded &&
-                    !isSearchFocused
-                  }
-                  onMenuEscapeLeft={() => {
-                    setLastFocusedRow('hero');
-                    setIsMenuExpanded(true);
-                  }}
-                  testID={AppDetails.heroBannerTestId}
-                />
-              ) : null
+              <View>
+                {filteredHeroSlides.length > 0 ? (
+                  <HeroCarousel
+                    ref={heroRef}
+                    slides={filteredHeroSlides}
+                    onContentFocus={handleHeroFocus}
+                    onLibraryChange={() => {
+                      loadLibraryState();
+                    }}
+                    isMenuOpen={isMenuExpanded}
+                    isPaused={isAnyCardFocused}
+                    shouldPreferFocus={
+                      lastFocusedRow === 'hero' &&
+                      !isMenuExpanded &&
+                      !isSearchFocused
+                    }
+                    onMenuEscapeLeft={() => {
+                      setLastFocusedRow('hero');
+                      setIsMenuExpanded(true);
+                    }}
+                    testID={AppDetails.heroBannerTestId}
+                  />
+                ) : null}
+                {/* {typeof __DEV__ !== 'undefined' && __DEV__ && devFirebaseToken ? ( */}
+                  <Text
+                    selectable
+                    style={{color: '#93C5FD', fontSize: 11, paddingHorizontal: 24, paddingVertical: 6}}>
+                    FIREBASE_ID_TOKEN: {devFirebaseToken ?? (user as {idToken?: string; token?: string} | null)?.idToken ?? (user as {idToken?: string; token?: string} | null)?.token ?? 'NO_TOKEN_FOUND'}
+                  </Text>
+                {/* ) : null} */}
+              </View>
             }
             renderItem={renderHomeRow}
             showsVerticalScrollIndicator={false}

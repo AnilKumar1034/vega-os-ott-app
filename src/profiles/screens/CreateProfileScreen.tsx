@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {
   ActivityIndicator,
   ImageBackground,
@@ -8,7 +8,11 @@ import {
   View,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
-import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
+import {
+  TVFocusGuideView,
+  useTVEventHandler,
+} from '@amazon-devices/react-native-kepler';
+import {isKeyDown, isSelectEvent} from '../../utils/inputUtils';
 import {Routes} from '../../constants/routes';
 import {strings} from '../../constants/strings';
 import {colors} from '../../theme/colors';
@@ -41,6 +45,10 @@ export const CreateProfileScreen = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>('name');
+  const focusedFieldRef = useRef<string | null>('name');
+  focusedFieldRef.current = focusedField;
+  const isSubmittingRef = useRef(false);
+  isSubmittingRef.current = isSubmitting;
 
   const isLimitReached = profiles.length >= MAX_PROFILES_PER_ACCOUNT;
 
@@ -92,6 +100,32 @@ export const CreateProfileScreen = () => {
       navigation.replace(Routes.ProfileSelection);
     }
   };
+
+  useTVEventHandler((evt) => {
+    if (!evt || !isKeyDown(evt.eventKeyAction)) {
+      return;
+    }
+    if (!isSelectEvent(evt.eventType?.toLowerCase())) {
+      return;
+    }
+
+    const currentFocus = focusedFieldRef.current;
+    if (currentFocus === 'limit-back') {
+      handleCancel();
+    } else if (currentFocus === 'kids') {
+      handleKidsToggle();
+    } else if (currentFocus?.startsWith('create-maturity-')) {
+      const ratingId = currentFocus.replace(
+        'create-maturity-',
+        '',
+      ) as ContentMaturityRating;
+      setKidsMaturityLimit(ratingId);
+    } else if (currentFocus === 'cancel' && !isSubmittingRef.current) {
+      handleCancel();
+    } else if (currentFocus === 'create' && !isSubmittingRef.current) {
+      handleCreate();
+    }
+  });
 
   return (
     <ImageBackground

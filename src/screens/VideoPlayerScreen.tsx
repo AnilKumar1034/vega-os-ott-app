@@ -2940,6 +2940,10 @@ export const VideoPlayerScreen = () => {
           case 'kpenter':
           case 'ok':
             resetHideTimer();
+            if (!showControlsRef.current) {
+              setShowControls(true);
+              break;
+            }
             if (isBackFocusedRef.current) {
               handleBack().catch(() => {});
               break;
@@ -2972,10 +2976,6 @@ export const VideoPlayerScreen = () => {
                 })
                 .catch(() => {});
               setIsReactionOpen(true);
-              break;
-            }
-            if (!showControlsRef.current) {
-              setShowControls(true);
               break;
             }
             togglePlayback().catch(() => {});
@@ -3039,7 +3039,7 @@ export const VideoPlayerScreen = () => {
         ])}>
         <KeplerVideoViewComponent
           videoPlayer={player}
-          showControls={useShakaPlayer ? true : isPlayerInitialized}
+          showControls={false}
           showCaptions={true}
           scalingmode="fit"
           testID="w3c-video-surface"
@@ -3219,8 +3219,10 @@ export const VideoPlayerScreen = () => {
               </View>
             ) : null}
 
-            {/* Top Subtitles Status Badge - Shows selected language or On / Off */}
-            <TouchableOpacity accessibilityHint="TODO"
+            {!isWatchParty && (
+              <>
+                {/* Top Subtitles Status Badge - Shows selected language or On / Off */}
+                <TouchableOpacity accessibilityHint="TODO"
               style={[
                 styles.topSubtitlesBadge,
                 selectedSubtitleTrackId !== SUBTITLE_OFF_ID &&
@@ -3369,6 +3371,8 @@ export const VideoPlayerScreen = () => {
                 </Text>
               </TouchableOpacity>
             )}
+              </>
+            )}
 
             <View
               style={styles.seekbarBadge}
@@ -3395,7 +3399,7 @@ export const VideoPlayerScreen = () => {
           </TVFocusGuideView>
 
           {/* Bottom Controls Bar with PlayerSeekBar */}
-          {/* <PlayerSeekBar
+          <PlayerSeekBar
             type={activeSeekbarType}
             currentTime={playbackTime}
             duration={playbackDuration}
@@ -3434,7 +3438,7 @@ export const VideoPlayerScreen = () => {
               resetHideTimer();
             }}
             onInteraction={resetHideTimer}
-          /> */}
+          />
         </TVFocusGuideView>
       )}
       {isChatOpen && isWatchParty && engagementContext ? (
