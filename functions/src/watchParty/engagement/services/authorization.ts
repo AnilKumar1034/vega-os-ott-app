@@ -1,5 +1,5 @@
 import * as admin from 'firebase-admin';
-import {HttpsError} from 'firebase-functions/v2/https';
+import {HttpsError, onCall} from 'firebase-functions/v2/https';
 
 export interface AuthorizedCaller {
   uid: string;
@@ -62,3 +62,43 @@ export const assertHost = async (
   }
   return caller;
 };
+
+export const registerWatchPartyRoom = onCall(async request => {
+  const uid = assertAuthenticated(request.auth);
+  const {roomId, participantId} = request.data ?? {};
+  if (!roomId || typeof roomId !== 'string' || roomId.includes('/')) {
+    throw new HttpsError('invalid-argument', 'Valid roomId is required.');
+  }
+  const db = admin.firestore();
+  const roomRef = db.doc(`watchPartyRooms/${roomId}`);
+  const participantRef = roomRef.collection('participants').doc(uid);
+
+  await db.runTransaction(async tx => {
+    const [roomSnap, partSnap] = await Promise.all([tx.get(roomRef), tx.get(participantRef)]);
+    let isHost = false;
+    if (!roomSnap.exists) {
+      isHost = true;
+      tx.set(roomRef, {
+        id: roomId,
+        hostId: uid,
+        status: 'active',
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    } else {
+      const roomData = roomSnap.data() ?? {};
+      isHost = roomData.hostId === uid || roomData.hostUserId === uid;
+    }
+
+    if (!partSnap.exists) {
+      tx.set(participantRef, {
+        id: participantId ?? uid,
+        userId: uid,
+        role: isHost ? 'host' : 'participant',
+        joinedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    }
+  });
+
+  return {registered: true, roomId, uid};
+});

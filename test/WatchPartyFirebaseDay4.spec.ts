@@ -2,16 +2,8 @@
  * Watch Party Firebase Cloud Functions Client Integration Tests (Firebase Day 4)
  */
 
-import * as functions from 'firebase/functions';
 import {FirebaseWatchPartyPollRepository} from '../src/features/watchParty/engagement/polls/services/firebaseWatchPartyPollRepository';
 import {FirebaseWatchPartyTriviaRepository} from '../src/features/watchParty/engagement/trivia/services/firebaseWatchPartyTriviaRepository';
-
-const mockCallable = jest.fn().mockResolvedValue({data: {ok: true}});
-
-jest.mock('firebase/functions', () => ({
-  getFunctions: jest.fn(() => ({})),
-  httpsCallable: jest.fn(() => mockCallable),
-}));
 
 jest.mock('firebase/firestore', () => ({
   doc: jest.fn((_db, ...segments) => ({path: segments.join('/')})),
@@ -26,15 +18,9 @@ jest.mock('firebase/firestore', () => ({
 }));
 
 describe('Watch Party Cloud Functions Client Integration (Day 4)', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('routes all Poll privileged writes through httpsCallable Cloud Functions', async () => {
-    const repo = new FirebaseWatchPartyPollRepository(
-      () => ({} as any),
-      () => ({} as any),
-    );
+  it('routes all Poll privileged writes through authenticated Cloud Function caller', async () => {
+    const callFn = jest.fn().mockResolvedValue({ok: true});
+    const repo = new FirebaseWatchPartyPollRepository(() => ({} as any), callFn);
 
     await repo.createPollDraft({
       pollId: 'p1',
@@ -55,10 +41,10 @@ describe('Watch Party Cloud Functions Client Integration (Day 4)', () => {
       correlationId: 'c1',
       schemaVersion: 1,
     });
-    expect(functions.httpsCallable).toHaveBeenCalledWith(expect.anything(), 'createPoll');
+    expect(callFn).toHaveBeenCalledWith('createPoll', expect.objectContaining({pollId: 'p1'}));
 
     await repo.publishPoll('r1', 'p1');
-    expect(functions.httpsCallable).toHaveBeenCalledWith(expect.anything(), 'publishPoll');
+    expect(callFn).toHaveBeenCalledWith('publishPoll', {roomId: 'r1', pollId: 'p1'});
 
     await repo.submitVote({
       voteId: 'v1',
@@ -71,17 +57,18 @@ describe('Watch Party Cloud Functions Client Integration (Day 4)', () => {
       correlationId: 'cv1',
       voteStatus: 'accepted',
     });
-    expect(functions.httpsCallable).toHaveBeenCalledWith(expect.anything(), 'submitPollVote');
+    expect(callFn).toHaveBeenCalledWith(
+      'submitPollVote',
+      expect.objectContaining({pollId: 'p1', optionId: 'o1'}),
+    );
 
     await repo.closePoll('r1', 'p1');
-    expect(functions.httpsCallable).toHaveBeenCalledWith(expect.anything(), 'closePoll');
+    expect(callFn).toHaveBeenCalledWith('closePoll', {roomId: 'r1', pollId: 'p1'});
   });
 
-  it('routes all Trivia privileged writes through httpsCallable Cloud Functions', async () => {
-    const repo = new FirebaseWatchPartyTriviaRepository(
-      () => ({} as any),
-      () => ({} as any),
-    );
+  it('routes all Trivia privileged writes through authenticated Cloud Function caller', async () => {
+    const callFn = jest.fn().mockResolvedValue({ok: true});
+    const repo = new FirebaseWatchPartyTriviaRepository(() => ({} as any), callFn);
 
     await repo.createSession({
       triviaSessionId: 's1',
@@ -106,16 +93,10 @@ describe('Watch Party Cloud Functions Client Integration (Day 4)', () => {
       correlationId: 'cs1',
       schemaVersion: 1,
     });
-    expect(functions.httpsCallable).toHaveBeenCalledWith(
-      expect.anything(),
-      'createTriviaSession',
-    );
+    expect(callFn).toHaveBeenCalledWith('createTriviaSession', expect.objectContaining({roomId: 'r1'}));
 
     await repo.startSession('r1', 's1');
-    expect(functions.httpsCallable).toHaveBeenCalledWith(
-      expect.anything(),
-      'startTriviaSession',
-    );
+    expect(callFn).toHaveBeenCalledWith('startTriviaSession', {roomId: 'r1', sessionId: 's1'});
 
     await repo.publishQuestion(
       'r1',
@@ -134,10 +115,12 @@ describe('Watch Party Cloud Functions Client Integration (Day 4)', () => {
         questionStatus: 'DRAFT',
       },
       0,
+      'o1',
+      'Nolan directed it.',
     );
-    expect(functions.httpsCallable).toHaveBeenCalledWith(
-      expect.anything(),
+    expect(callFn).toHaveBeenCalledWith(
       'publishTriviaQuestion',
+      expect.objectContaining({roomId: 'r1', sessionId: 's1', correctOptionId: 'o1'}),
     );
 
     await repo.submitAnswer({
@@ -152,21 +135,29 @@ describe('Watch Party Cloud Functions Client Integration (Day 4)', () => {
       responseStatus: 'accepted',
       correlationId: 'ca1',
     });
-    expect(functions.httpsCallable).toHaveBeenCalledWith(
-      expect.anything(),
+    expect(callFn).toHaveBeenCalledWith(
       'submitTriviaAnswer',
+      expect.objectContaining({questionId: 'q1', selectedOptionId: 'o1'}),
     );
 
     await repo.lockQuestion('r1', 's1', 'q1');
-    expect(functions.httpsCallable).toHaveBeenCalledWith(
-      expect.anything(),
-      'lockTriviaQuestion',
-    );
+    expect(callFn).toHaveBeenCalledWith('lockTriviaQuestion', {
+      roomId: 'r1',
+      sessionId: 's1',
+      questionId: 'q1',
+    });
+
+    await repo.revealAnswer('r1', 's1', 'q1');
+    expect(callFn).toHaveBeenCalledWith('revealTriviaAnswer', {
+      roomId: 'r1',
+      sessionId: 's1',
+      questionId: 'q1',
+    });
 
     await repo.completeSession('r1', 's1');
-    expect(functions.httpsCallable).toHaveBeenCalledWith(
-      expect.anything(),
-      'completeTriviaSession',
-    );
+    expect(callFn).toHaveBeenCalledWith('completeTriviaSession', {
+      roomId: 'r1',
+      sessionId: 's1',
+    });
   });
 });

@@ -162,3 +162,63 @@ export const closePoll = onCall(async request => {
     return {pollStatus: 'CLOSED'};
   });
 });
+
+export const simulateDevPollVote = onCall(async request => {
+  const uid = assertAuthenticated(request.auth);
+  const {roomId, pollId, optionId, delta} = request.data ?? {};
+  await assertRoomMember(db(), roomId, uid);
+
+  if (!pollId || !optionId || (delta !== 1 && delta !== -1)) {
+    throw new HttpsError('invalid-argument', 'pollId, optionId, and delta (1 or -1) are required.');
+  }
+
+  const pollRef = db().doc(`watchPartyRooms/${roomId}/polls/${pollId}`);
+  const votesCol = pollRef.collection('votes');
+
+  return db().runTransaction(async tx => {
+    const pollSnap = await tx.get(pollRef);
+    if (!pollSnap.exists) {
+      throw new HttpsError('not-found', 'Poll not found.');
+    }
+    const poll = pollSnap.data()!;
+    if (poll.pollStatus !== 'ACTIVE') {
+      throw new HttpsError('failed-precondition', 'Poll is not active.');
+    }
+
+    if (delta === 1) {
+      const simId = `dev_sim_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      tx.set(votesCol.doc(simId), {
+        voteId: `vote_${simId}`,
+        pollId,
+        roomId,
+        roomSessionId: poll.roomSessionId ?? `session_${roomId}`,
+        participantId: simId,
+        userId: uid,
+        selectedOptionId: optionId,
+        submittedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        correlationId: `cf_sim_${Date.now()}`,
+        voteStatus: 'accepted',
+      });
+      tx.update(pollRef, {
+        totalVoteCount: admin.firestore.FieldValue.increment(1),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+      return {updated: true, delta: 1};
+    }
+
+    const existingSnap = await votesCol
+      .where('selectedOptionId', '==', optionId)
+      .limit(1)
+      .get();
+    if (existingSnap.empty) {
+      return {updated: false, delta: 0};
+    }
+    tx.delete(existingSnap.docs[0].ref);
+    tx.update(pollRef, {
+      totalVoteCount: admin.firestore.FieldValue.increment(-1),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    return {updated: true, delta: -1};
+  });
+});

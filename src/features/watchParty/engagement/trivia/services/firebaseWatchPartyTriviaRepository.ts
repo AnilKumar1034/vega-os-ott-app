@@ -16,7 +16,6 @@ import {
   query,
   type Firestore,
 } from 'firebase/firestore';
-import {httpsCallable, type Functions} from 'firebase/functions';
 import {
   deserializeFirestoreTriviaAnswer,
   deserializeFirestoreTriviaQuestion,
@@ -24,9 +23,11 @@ import {
   deserializeFirestoreTriviaSession,
 } from '../../shared/serializers/watchPartyFirestoreSerializers';
 import {
+  callWatchPartyFunction,
+  fetchWatchPartyFirestoreCollection,
   getWatchPartyFirestore,
-  getWatchPartyFunctions,
 } from '../../shared/services/watchPartyFirestoreClient';
+import type {WatchPartyFunctionCaller} from '../../polls/services/firebaseWatchPartyPollRepository';
 import {
   assertValidFirestoreId,
   WATCH_PARTY_FIRESTORE_PATHS,
@@ -48,7 +49,7 @@ import {
 export class FirebaseWatchPartyTriviaRepository implements WatchPartyTriviaRepository {
   constructor(
     private readonly dbProvider: () => Firestore = getWatchPartyFirestore,
-    private readonly functionsProvider: () => Functions = getWatchPartyFunctions,
+    private readonly callFn: WatchPartyFunctionCaller = callWatchPartyFunction,
   ) {}
 
   async getSession(
@@ -192,25 +193,58 @@ export class FirebaseWatchPartyTriviaRepository implements WatchPartyTriviaRepos
     );
   }
 
+  async getSessionsRest(roomId: string): Promise<WatchPartyTriviaSession[]> {
+    assertValidFirestoreId(roomId, 'roomId');
+    const docs = await fetchWatchPartyFirestoreCollection(
+      WATCH_PARTY_FIRESTORE_PATHS.triviaSessions(roomId),
+    );
+    return docs
+      .filter(d => Boolean(d.triviaSessionId))
+      .map(d => deserializeFirestoreTriviaSession(d as unknown as FirestoreTriviaSession))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  }
+
+  async getQuestionsRest(
+    roomId: string,
+    sessionId: string,
+  ): Promise<WatchPartyTriviaPublicQuestion[]> {
+    assertValidFirestoreId(roomId, 'roomId');
+    assertValidFirestoreId(sessionId, 'sessionId');
+    const docs = await fetchWatchPartyFirestoreCollection(
+      WATCH_PARTY_FIRESTORE_PATHS.triviaQuestions(roomId, sessionId),
+    );
+    return docs
+      .filter(d => Boolean(d.questionId))
+      .map(d => deserializeFirestoreTriviaQuestion(d as unknown as FirestoreTriviaQuestion))
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+  }
+
+  async getScoresRest(
+    roomId: string,
+    sessionId: string,
+  ): Promise<WatchPartyTriviaParticipantScore[]> {
+    assertValidFirestoreId(roomId, 'roomId');
+    assertValidFirestoreId(sessionId, 'sessionId');
+    const docs = await fetchWatchPartyFirestoreCollection(
+      WATCH_PARTY_FIRESTORE_PATHS.triviaScores(roomId, sessionId),
+    );
+    return docs
+      .filter(d => Boolean(d.participantId))
+      .map(d => deserializeFirestoreTriviaScore(d as unknown as FirestoreTriviaScore))
+      .sort((a, b) => b.totalPoints - a.totalPoints);
+  }
+
   async createSession(session: WatchPartyTriviaSession): Promise<WatchPartyTriviaSession> {
     assertValidFirestoreId(session.roomId, 'roomId');
     assertValidFirestoreId(session.triviaSessionId, 'triviaSessionId');
-    const fn = httpsCallable<
-      {roomId: string; session: WatchPartyTriviaSession},
-      WatchPartyTriviaSession
-    >(this.functionsProvider(), 'createTriviaSession');
-    await fn({roomId: session.roomId, session});
+    await this.callFn('createTriviaSession', {roomId: session.roomId, session});
     return session;
   }
 
   async startSession(roomId: string, sessionId: string): Promise<void> {
     assertValidFirestoreId(roomId, 'roomId');
     assertValidFirestoreId(sessionId, 'sessionId');
-    const fn = httpsCallable<{roomId: string; sessionId: string}, unknown>(
-      this.functionsProvider(),
-      'startTriviaSession',
-    );
-    await fn({roomId, sessionId});
+    await this.callFn('startTriviaSession', {roomId, sessionId});
   }
 
   async publishQuestion(
@@ -218,41 +252,44 @@ export class FirebaseWatchPartyTriviaRepository implements WatchPartyTriviaRepos
     sessionId: string,
     question: WatchPartyTriviaPublicQuestion,
     questionIndex: number,
+    correctOptionId?: string,
+    explanation?: string,
   ): Promise<void> {
     assertValidFirestoreId(roomId, 'roomId');
     assertValidFirestoreId(sessionId, 'sessionId');
     assertValidFirestoreId(question.questionId, 'questionId');
-    const fn = httpsCallable<
-      {
-        roomId: string;
-        sessionId: string;
-        question: WatchPartyTriviaPublicQuestion;
-        questionIndex: number;
-      },
-      unknown
-    >(this.functionsProvider(), 'publishTriviaQuestion');
-    await fn({roomId, sessionId, question, questionIndex});
+    await this.callFn('publishTriviaQuestion', {
+      roomId,
+      sessionId,
+      question,
+      questionIndex,
+      correctOptionId: correctOptionId ?? question.options[0]?.optionId,
+      explanation,
+    });
   }
 
   async lockQuestion(roomId: string, sessionId: string, questionId: string): Promise<void> {
     assertValidFirestoreId(roomId, 'roomId');
     assertValidFirestoreId(sessionId, 'sessionId');
     assertValidFirestoreId(questionId, 'questionId');
-    const fn = httpsCallable<
-      {roomId: string; sessionId: string; questionId: string},
-      unknown
-    >(this.functionsProvider(), 'lockTriviaQuestion');
-    await fn({roomId, sessionId, questionId});
+    await this.callFn('lockTriviaQuestion', {roomId, sessionId, questionId});
+  }
+
+  async revealAnswer(
+    roomId: string,
+    sessionId: string,
+    questionId: string,
+  ): Promise<{revealed: boolean; correctOptionId: string}> {
+    assertValidFirestoreId(roomId, 'roomId');
+    assertValidFirestoreId(sessionId, 'sessionId');
+    assertValidFirestoreId(questionId, 'questionId');
+    return this.callFn('revealTriviaAnswer', {roomId, sessionId, questionId});
   }
 
   async completeSession(roomId: string, sessionId: string): Promise<void> {
     assertValidFirestoreId(roomId, 'roomId');
     assertValidFirestoreId(sessionId, 'sessionId');
-    const fn = httpsCallable<{roomId: string; sessionId: string}, unknown>(
-      this.functionsProvider(),
-      'completeTriviaSession',
-    );
-    await fn({roomId, sessionId});
+    await this.callFn('completeTriviaSession', {roomId, sessionId});
   }
 
   async submitAnswer(
@@ -264,18 +301,7 @@ export class FirebaseWatchPartyTriviaRepository implements WatchPartyTriviaRepos
     assertValidFirestoreId(answer.triviaSessionId, 'triviaSessionId');
     assertValidFirestoreId(answer.questionId, 'questionId');
     assertValidFirestoreId(answer.participantId, 'participantId');
-    const fn = httpsCallable<
-      {
-        roomId: string;
-        sessionId: string;
-        questionId: string;
-        selectedOptionId: string;
-        clientAnswerId?: string;
-        correlationId: string;
-      },
-      unknown
-    >(this.functionsProvider(), 'submitTriviaAnswer');
-    await fn({
+    await this.callFn('submitTriviaAnswer', {
       roomId: answer.roomId,
       sessionId: answer.triviaSessionId,
       questionId: answer.questionId,

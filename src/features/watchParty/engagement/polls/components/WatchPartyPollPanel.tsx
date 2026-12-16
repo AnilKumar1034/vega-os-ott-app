@@ -22,8 +22,17 @@ interface WatchPartyPollPanelProps {
 }
 
 export const WatchPartyPollPanel: React.FC<WatchPartyPollPanelProps> = ({context}) => {
-  const {polls, error, isSubmitting, createAndPublishPoll, submitVote, closePoll, clearError} =
-    useWatchPartyPolls(context);
+  const {
+    polls,
+    liveResults,
+    error,
+    isSubmitting,
+    createAndPublishPoll,
+    submitVote,
+    closePoll,
+    simulateDevVote,
+    clearError,
+  } = useWatchPartyPolls(context);
   const {activePoll, participantVote} = useWatchPartyActivePoll(polls, context);
 
   const latestClosedPoll: WatchPartyPoll | null = useMemo(
@@ -35,7 +44,8 @@ export const WatchPartyPollPanel: React.FC<WatchPartyPollPanelProps> = ({context
   );
 
   const displayedPoll = activePoll ?? latestClosedPoll;
-  const results = useWatchPartyPollResults(displayedPoll, context);
+  const hookResults = useWatchPartyPollResults(displayedPoll, context);
+  const results = liveResults ?? hookResults;
 
   const [isCreating, setIsCreating] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
@@ -157,9 +167,9 @@ export const WatchPartyPollPanel: React.FC<WatchPartyPollPanelProps> = ({context
       if (!activePoll) {
         return;
       }
-      watchPartyPollService.simulateDevVote(context, activePoll.pollId, optionId, delta);
+      simulateDevVote(activePoll.pollId, optionId, delta);
     },
-    [activePoll, context],
+    [activePoll, simulateDevVote],
   );
 
   const bannerError = localError ?? error;

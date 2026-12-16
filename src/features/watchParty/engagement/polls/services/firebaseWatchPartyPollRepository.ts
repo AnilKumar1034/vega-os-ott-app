@@ -16,14 +16,14 @@ import {
   query,
   type Firestore,
 } from 'firebase/firestore';
-import {httpsCallable, type Functions} from 'firebase/functions';
 import {
   deserializeFirestorePoll,
   deserializeFirestorePollVote,
 } from '../../shared/serializers/watchPartyFirestoreSerializers';
 import {
+  callWatchPartyFunction,
+  fetchWatchPartyFirestoreCollection,
   getWatchPartyFirestore,
-  getWatchPartyFunctions,
 } from '../../shared/services/watchPartyFirestoreClient';
 import {
   assertValidFirestoreId,
@@ -36,10 +36,15 @@ import {
 import {WatchPartyPollRepository} from '../types/watchPartyPoll.repository.types';
 import {WatchPartyPoll, WatchPartyPollVote} from '../types/watchPartyPoll.types';
 
+export type WatchPartyFunctionCaller = <TReq, TRes = unknown>(
+  functionName: string,
+  data: TReq,
+) => Promise<TRes>;
+
 export class FirebaseWatchPartyPollRepository implements WatchPartyPollRepository {
   constructor(
     private readonly dbProvider: () => Firestore = getWatchPartyFirestore,
-    private readonly functionsProvider: () => Functions = getWatchPartyFunctions,
+    private readonly callFn: WatchPartyFunctionCaller = callWatchPartyFunction,
   ) {}
 
   async getPoll(roomId: string, pollId: string): Promise<WatchPartyPoll | null> {
@@ -135,35 +140,56 @@ export class FirebaseWatchPartyPollRepository implements WatchPartyPollRepositor
     );
   }
 
+  async getPollsRest(roomId: string): Promise<WatchPartyPoll[]> {
+    assertValidFirestoreId(roomId, 'roomId');
+    const docs = await fetchWatchPartyFirestoreCollection(
+      WATCH_PARTY_FIRESTORE_PATHS.polls(roomId),
+    );
+    return docs
+      .filter(d => Boolean(d.pollId))
+      .map(d => deserializeFirestorePoll(d as unknown as FirestorePoll))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  }
+
+  async getPollVotesRest(roomId: string, pollId: string): Promise<WatchPartyPollVote[]> {
+    assertValidFirestoreId(roomId, 'roomId');
+    assertValidFirestoreId(pollId, 'pollId');
+    const docs = await fetchWatchPartyFirestoreCollection(
+      WATCH_PARTY_FIRESTORE_PATHS.pollVotes(roomId, pollId),
+    );
+    return docs
+      .filter(d => Boolean(d.voteId && d.selectedOptionId))
+      .map(d => deserializeFirestorePollVote(d as unknown as FirestorePollVote));
+  }
+
+  async simulateDevVote(
+    roomId: string,
+    pollId: string,
+    optionId: string,
+    delta: 1 | -1,
+  ): Promise<void> {
+    assertValidFirestoreId(roomId, 'roomId');
+    assertValidFirestoreId(pollId, 'pollId');
+    await this.callFn('simulateDevPollVote', {roomId, pollId, optionId, delta});
+  }
+
   async createPollDraft(poll: WatchPartyPoll): Promise<WatchPartyPoll> {
     assertValidFirestoreId(poll.roomId, 'roomId');
     assertValidFirestoreId(poll.pollId, 'pollId');
-    const fn = httpsCallable<WatchPartyPoll, WatchPartyPoll>(
-      this.functionsProvider(),
-      'createPoll',
-    );
-    await fn(poll);
+    await this.callFn('createPoll', poll);
     return poll;
   }
 
   async publishPoll(roomId: string, pollId: string): Promise<void> {
     assertValidFirestoreId(roomId, 'roomId');
     assertValidFirestoreId(pollId, 'pollId');
-    const fn = httpsCallable<{roomId: string; pollId: string}, unknown>(
-      this.functionsProvider(),
-      'publishPoll',
-    );
-    await fn({roomId, pollId});
+    await this.callFn('publishPoll', {roomId, pollId});
   }
 
   async closePoll(roomId: string, pollId: string): Promise<void> {
     assertValidFirestoreId(roomId, 'roomId');
     assertValidFirestoreId(pollId, 'pollId');
-    const fn = httpsCallable<{roomId: string; pollId: string}, unknown>(
-      this.functionsProvider(),
-      'closePoll',
-    );
-    await fn({roomId, pollId});
+    await this.callFn('closePoll', {roomId, pollId});
   }
 
   async submitVote(
@@ -174,17 +200,7 @@ export class FirebaseWatchPartyPollRepository implements WatchPartyPollRepositor
     assertValidFirestoreId(vote.roomId, 'roomId');
     assertValidFirestoreId(vote.pollId, 'pollId');
     assertValidFirestoreId(vote.participantId, 'participantId');
-    const fn = httpsCallable<
-      {
-        roomId: string;
-        pollId: string;
-        optionId: string;
-        clientVoteId?: string;
-        correlationId: string;
-      },
-      unknown
-    >(this.functionsProvider(), 'submitPollVote');
-    await fn({
+    await this.callFn('submitPollVote', {
       roomId: vote.roomId,
       pollId: vote.pollId,
       optionId: vote.optionId,

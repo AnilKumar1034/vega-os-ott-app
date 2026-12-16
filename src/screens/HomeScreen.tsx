@@ -576,13 +576,6 @@ export const HomeScreen = () => {
                     testID={AppDetails.heroBannerTestId}
                   />
                 ) : null}
-                {/* {typeof __DEV__ !== 'undefined' && __DEV__ && devFirebaseToken ? ( */}
-                  <Text
-                    selectable
-                    style={{color: '#93C5FD', fontSize: 11, paddingHorizontal: 24, paddingVertical: 6}}>
-                    FIREBASE_ID_TOKEN: {devFirebaseToken ?? (user as {idToken?: string; token?: string} | null)?.idToken ?? (user as {idToken?: string; token?: string} | null)?.token ?? 'NO_TOKEN_FOUND'}
-                  </Text>
-                {/* ) : null} */}
               </View>
             }
             renderItem={renderHomeRow}
