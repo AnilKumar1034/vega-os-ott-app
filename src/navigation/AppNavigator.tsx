@@ -20,6 +20,7 @@ import {LoginScreen} from '../screens/LoginScreen';
 import {RegisterScreen} from '../screens/RegisterScreen';
 import {SubscriptionScreen} from '../screens/SubscriptionScreen';
 import {MyListScreen} from '../screens/MyListScreen';
+import {ContinueWatchingScreen} from '../features/continueWatching';
 import {LiveTVScreen} from '../features/live-tv/screens/LiveTVScreen';
 import {ShortsScreen} from '../features/shorts/screens/ShortsScreen';
 import {
@@ -46,6 +47,7 @@ export type RootStackParamList = {
   [Routes.Movies]: undefined;
   [Routes.LiveTV]: undefined;
   [Routes.MyList]: undefined;
+  [Routes.ContinueWatching]: undefined;
   [Routes.Search]: {q?: string};
   [Routes.Details]: undefined;
   [Routes.Settings]: undefined;
@@ -138,6 +140,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       [Routes.Movies]: DeeplinkRoutes.Movies,
       [Routes.LiveTV]: DeeplinkRoutes.LiveTV,
       [Routes.MyList]: DeeplinkRoutes.MyList,
+      [Routes.ContinueWatching]: 'continue-watching',
       [Routes.Search]: {
         path: DeeplinkRoutes.Search,
         parse: {
@@ -216,6 +219,10 @@ const AppNavigatorInner = () => {
         <Stack.Screen name={Routes.Movies} component={MoviesScreen} />
         <Stack.Screen name={Routes.LiveTV} component={LiveTVScreen} />
         <Stack.Screen name={Routes.MyList} component={MyListScreen} />
+        <Stack.Screen
+          name={Routes.ContinueWatching}
+          component={ContinueWatchingScreen}
+        />
         <Stack.Screen name={Routes.Search} component={SearchScreen} />
         <Stack.Screen name={Routes.Details} component={DetailsScreen} />
         <Stack.Screen

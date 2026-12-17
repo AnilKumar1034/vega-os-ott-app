@@ -96,6 +96,7 @@ export const strings = {
     movies: 'Movies',
     liveTV: 'Live TV',
     myList: 'My List',
+    continueWatching: 'Continue Watching',
     series: 'Series',
     categories: 'Categories',
     details: 'Details',

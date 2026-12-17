@@ -4,6 +4,7 @@ import {
   AppState,
   AppStateStatus,
   Dimensions,
+  Image,
   ImageBackground,
   StyleSheet,
   Text,
@@ -24,6 +25,7 @@ import {
   PlayerSeekBar,
   SeekbarType,
 } from '../components/molecules/PlayerSeekBar';
+import {AppDetails} from '../constants/appDetails';
 import {Routes} from '../constants/routes';
 import {strings} from '../constants/strings';
 import {useAuth} from '../context/authContext';
@@ -3136,10 +3138,37 @@ export const VideoPlayerScreen = () => {
           style={styles.overlayContainer}
           pointerEvents="box-none"
           autoFocus>
-          <TVFocusGuideView
-            style={styles.topHeader}
-            pointerEvents="box-none"
-            autoFocus>
+          <View>
+            <View style={styles.topBrandRow} pointerEvents="none">
+              <View style={styles.brandLockup}>
+                <Image
+                  source={require('../assets/vega.png')}
+                  style={styles.brandLogo}
+                  resizeMode="contain"
+                />
+                <Text style={styles.brandName}>{AppDetails.name}</Text>
+              </View>
+              {activeProfile?.name ? (
+                <View style={styles.profilePill}>
+                  <View style={styles.profileAvatar}>
+                    <Text style={styles.profileInitials}>
+                      {activeProfile.name
+                        .split(' ')
+                        .map((part: string) => part[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </Text>
+                  </View>
+                  <Text style={styles.profileLabel}>{activeProfile.name}</Text>
+                </View>
+              ) : null}
+            </View>
+
+            <TVFocusGuideView
+              style={styles.topHeader}
+              pointerEvents="box-none"
+              autoFocus>
             <TouchableOpacity accessibilityHint="TODO"
               ref={(node) => {
                 backButtonRef.current = node;
@@ -3172,6 +3201,11 @@ export const VideoPlayerScreen = () => {
                   {movie.genre} {movie.rating ? `• ${movie.rating}` : ''}
                 </Text>
               )}
+              {movie.description ? (
+                <Text style={styles.movieSynopsis} numberOfLines={2}>
+                  {movie.description}
+                </Text>
+              ) : null}
             </View>
 
             {/* Watch Party Indicator Badge & Day 4 Sync Status */}
@@ -3396,7 +3430,8 @@ export const VideoPlayerScreen = () => {
                   : 'SEEKBAR: THUMBNAIL IMAGES'}
               </Text>
             </View>
-          </TVFocusGuideView>
+            </TVFocusGuideView>
+          </View>
 
           {/* Bottom Controls Bar with PlayerSeekBar */}
           <PlayerSeekBar

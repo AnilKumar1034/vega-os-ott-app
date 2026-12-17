@@ -46,6 +46,12 @@ const menuOptions: MenuOptionItem[] = [
     icon: require('../../assets/mylist.png'),
   },
   {
+    route: Routes.ContinueWatching,
+    title: strings.sideMenu.continueWatching,
+    name: 'ContinueWatching',
+    icon: require('../../assets/continue-watching.png'),
+  },
+  {
     route: Routes.Details,
     title: strings.sideMenu.details,
     name: 'Details',

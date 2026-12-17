@@ -182,7 +182,7 @@ export const sizes = {
   cardHeightPortrait: 135,
   cardWidthGrid: 100,
   cardHeightGrid: 148,
-  menuWidthExpanded: 210,
+  menuWidthExpanded: 230,
   menuWidthCollapsed: 56,
   menuItemHeight: 46,
   heroMinHeight: 260,

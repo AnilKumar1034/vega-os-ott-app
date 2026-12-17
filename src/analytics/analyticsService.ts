@@ -124,6 +124,7 @@ export const SCREEN_CLASS_MAP: Record<string, string> = {
   Login: 'LoginScreen',
   Register: 'RegisterScreen',
   MyList: 'MyListScreen',
+  ContinueWatching: 'ContinueWatchingScreen',
   Subscription: 'SubscriptionScreen',
   Shorts: 'ShortsScreen',
 };

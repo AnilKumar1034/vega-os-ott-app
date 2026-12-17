@@ -17,6 +17,7 @@ export interface MenuOptionItem {
     | 'Movies'
     | 'LiveTV'
     | 'MyList'
+    | 'ContinueWatching'
     | 'Details'
     | 'WatchParty'
     | 'Settings';

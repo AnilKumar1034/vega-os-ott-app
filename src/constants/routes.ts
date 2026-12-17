@@ -16,6 +16,7 @@ export const Routes = {
   Login: 'Login',
   Register: 'Register',
   MyList: 'MyList',
+  ContinueWatching: 'ContinueWatching',
   Subscription: 'Subscription',
   Shorts: 'Shorts',
   WatchPartyCreate: 'WatchPartyCreate',

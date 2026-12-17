@@ -14,6 +14,7 @@ export type MenuIconName =
   | 'LiveTV'
   | 'Shorts'
   | 'MyList'
+  | 'ContinueWatching'
   | 'Details'
   | 'WatchParty'
   | 'Settings'
@@ -43,6 +44,9 @@ const iconSources: Record<string, ImageSourcePropType> = {
   MyList: require('../../assets/mylist.png'),
   mylist: require('../../assets/mylist.png'),
   'My List': require('../../assets/mylist.png'),
+  ContinueWatching: require('../../assets/continue-watching.png'),
+  continuewatching: require('../../assets/continue-watching.png'),
+  'Continue Watching': require('../../assets/continue-watching.png'),
   Details: require('../../assets/details.png'),
   details: require('../../assets/details.png'),
   WatchParty: require('../../assets/watchparty.png'),
