@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Image,
   ImageBackground,
@@ -12,6 +12,7 @@ import {
   useTVEventHandler,
 } from '@amazon-devices/react-native-kepler';
 import {AnalyticsEvent, analyticsService} from '../../../analytics';
+import {CommonSearch} from '../../../components/molecules/CommonSearch';
 import {SideMenu} from '../../../components/molecules/SideMenu';
 import {AppDetails} from '../../../constants/appDetails';
 import {Routes} from '../../../constants/routes';
@@ -52,17 +53,24 @@ export const ContinueWatchingScreen = () => {
   const contentGuideRef = useRef<any>(null);
   const {userProfile} = useAuth();
   const {activeProfile} = useProfile();
-  const {items, status, isLoading, error, refresh} = useContinueWatching();
+  const {items, status, isLoading, error, refresh, refreshItem} =
+    useContinueWatching();
 
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
   const [lastFocusedIndex, setLastFocusedIndex] = useState(0);
-  const [isBackFocused, setIsBackFocused] = useState(false);
   const [isRetryFocused, setIsRetryFocused] = useState(false);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [isClearSearchFocused, setIsClearSearchFocused] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [resumeError, setResumeError] = useState<string | null>(null);
   const [focusRestoreVersion, setFocusRestoreVersion] = useState(0);
 
   const hasTrackedOpenRef = useRef(false);
   const lastEmptyTrackedProfileRef = useRef<string | null>(null);
+  const lastSelectedItemRef = useRef<{
+    contentId: string;
+    contentType: 'movie' | 'episode';
+  } | null>(null);
 
   // Track screen opened once
   useEffect(() => {
@@ -97,23 +105,102 @@ export const ContinueWatchingScreen = () => {
     }
   }, [activeProfile?.id, activeProfile?.isKids, status]);
 
-  // Clear transient resume error when switching profiles
+  // Clear transient resume error and selection tracking when switching profiles
   useEffect(() => {
     setResumeError(null);
+    setSearchQuery('');
+    setIsSearchFocused(false);
     setLastFocusedIndex(0);
+    lastSelectedItemRef.current = null;
   }, [activeProfile?.id]);
 
-  // Refresh progress & restore focus when returning from VideoPlayer
+  const filteredItems = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) {
+      return items;
+    }
+    return items.filter((item) => {
+      const epCode =
+        item.contentType === 'episode' &&
+        (item.seasonNumber !== undefined || item.episodeNumber !== undefined)
+          ? `s${item.seasonNumber || 1}:e${item.episodeNumber || 1} s${
+              item.seasonNumber || 1
+            } e${item.episodeNumber || 1}`
+          : '';
+      return (
+        item.title.toLowerCase().includes(query) ||
+        (item.seriesTitle && item.seriesTitle.toLowerCase().includes(query)) ||
+        (item.genre && item.genre.toLowerCase().includes(query)) ||
+        epCode.includes(query)
+      );
+    });
+  }, [items, searchQuery]);
+
+  // Reconcile progress & restore focus when returning from VideoPlayer
   const isFirstFocusRef = useRef(true);
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+  const refreshItemRef = useRef(refreshItem);
+  refreshItemRef.current = refreshItem;
+  const activeProfileIdRef = useRef(activeProfile?.id);
+  activeProfileIdRef.current = activeProfile?.id;
+
   useSafeFocusEffect(
     useCallback(() => {
       if (isFirstFocusRef.current) {
         isFirstFocusRef.current = false;
         return;
       }
-      setFocusRestoreVersion((v) => v + 1);
-      refresh().catch(() => {});
-    }, [refresh]),
+
+      const selected = lastSelectedItemRef.current;
+      lastSelectedItemRef.current = null;
+
+      if (selected) {
+        refreshItemRef
+          .current(selected.contentId)
+          .then(({found, items: reconciled}) => {
+            if (found) {
+              const newIdx = reconciled.findIndex(
+                (i) => i.contentId === selected.contentId,
+              );
+              if (newIdx >= 0) {
+                setLastFocusedIndex(newIdx);
+              }
+              analyticsService
+                .track(AnalyticsEvent.CONTINUE_WATCHING_PROGRESS_REFRESHED, {
+                  content_id: selected.contentId,
+                  content_type: selected.contentType,
+                  source_screen: 'ContinueWatching',
+                  profile_id: activeProfileIdRef.current,
+                })
+                .catch(() => {});
+            } else {
+              setLastFocusedIndex((prev) =>
+                Math.min(prev, Math.max(0, reconciled.length - 1)),
+              );
+              analyticsService
+                .track(AnalyticsEvent.CONTINUE_WATCHING_ITEM_BECAME_INELIGIBLE, {
+                  content_id: selected.contentId,
+                  content_type: selected.contentType,
+                  source_screen: 'ContinueWatching',
+                  profile_id: activeProfileIdRef.current,
+                })
+                .catch(() => {});
+              // If an episode completed, refresh list in case autoplay started the next episode
+              if (selected.contentType === 'episode') {
+                refreshRef.current().catch(() => {});
+              }
+            }
+            setFocusRestoreVersion((v) => v + 1);
+          })
+          .catch(() => {
+            setFocusRestoreVersion((v) => v + 1);
+          });
+      } else {
+        setFocusRestoreVersion((v) => v + 1);
+        refreshRef.current().catch(() => {});
+      }
+    }, []),
   );
 
   const handleBack = useCallback(() => {
@@ -186,8 +273,13 @@ export const ContinueWatchingScreen = () => {
         .catch(() => {});
 
       try {
+        lastSelectedItemRef.current = {
+          contentId: item.contentId,
+          contentType: item.contentType,
+        };
         navigation.navigate(Routes.VideoPlayer, validation.routeParams);
       } catch (navErr: any) {
+        lastSelectedItemRef.current = null;
         const fallbackMsg =
           navErr?.message || 'Unable to launch playback right now.';
         setResumeError(fallbackMsg);
@@ -212,12 +304,32 @@ export const ContinueWatchingScreen = () => {
 
   const handleMenuFocus = useCallback(() => {
     setIsMenuExpanded(true);
-    setIsBackFocused(false);
   }, []);
 
   const handleMenuBlur = useCallback(() => {
     setIsMenuExpanded(false);
   }, []);
+
+  const handleFocusItem = useCallback((idx: number) => {
+    setLastFocusedIndex(idx);
+    setIsMenuExpanded(false);
+  }, []);
+
+  const handleMenuEscapeLeft = useCallback((idx: number) => {
+    setLastFocusedIndex(idx);
+    setIsMenuExpanded(true);
+  }, []);
+
+  const handleRetry = useCallback(() => {
+    analyticsService
+      .track(AnalyticsEvent.CONTINUE_WATCHING_RETRY, {
+        source_screen: 'ContinueWatching',
+        profile_id: activeProfile?.id,
+        profile_type: activeProfile?.isKids ? 'kids' : 'adult',
+      })
+      .catch(() => {});
+    refresh().catch(() => {});
+  }, [activeProfile?.id, activeProfile?.isKids, refresh]);
 
   const renderBody = () => {
     if (isLoading) {
@@ -246,9 +358,7 @@ export const ContinueWatchingScreen = () => {
                   setIsRetryFocused(true);
                 }}
                 onBlur={() => setIsRetryFocused(false)}
-                onPress={() => {
-                  refresh().catch(() => {});
-                }}
+                onPress={handleRetry}
                 focusable={true}
                 hasTVPreferredFocus={!isMenuExpanded}
                 activeOpacity={1}
@@ -274,27 +384,64 @@ export const ContinueWatchingScreen = () => {
         <ContinueWatchingEmptyState
           onBrowseContent={handleBrowseContent}
           onFocus={() => setIsMenuExpanded(false)}
-          hasTVPreferredFocus={!isMenuExpanded && !isBackFocused}
+          hasTVPreferredFocus={!isMenuExpanded && !isSearchFocused}
         />
+      );
+    }
+
+    if (filteredItems.length === 0 && searchQuery.trim().length > 0) {
+      return (
+        <View style={styles.centerContainer} testID="cw-search-empty-state">
+          <View style={styles.stateCard}>
+            <View style={styles.stateIconBadge}>
+              <Text style={styles.stateIconText}>⌕</Text>
+            </View>
+            <Text style={styles.stateTitle}>No Matching Titles</Text>
+            <Text style={styles.stateSubtitle}>
+              {`No Continue Watching items match "${searchQuery.trim()}".`}
+            </Text>
+            <TouchableOpacity
+              style={[
+                styles.primaryButton,
+                isClearSearchFocused && styles.primaryButtonFocused,
+              ]}
+              onFocus={() => {
+                setIsMenuExpanded(false);
+                setIsClearSearchFocused(true);
+              }}
+              onBlur={() => setIsClearSearchFocused(false)}
+              onPress={() => {
+                setSearchQuery('');
+                setLastFocusedIndex(0);
+              }}
+              focusable={true}
+              hasTVPreferredFocus={!isMenuExpanded && !isSearchFocused}
+              activeOpacity={1}
+              accessibilityRole="button"
+              accessibilityLabel="Clear Search"
+              testID="cw-clear-search-button">
+              <Text
+                style={[
+                  styles.primaryButtonText,
+                  isClearSearchFocused && styles.primaryButtonTextFocused,
+                ]}>
+                Clear Search
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       );
     }
 
     return (
       <ContinueWatchingList
-        key={`cw-list-${focusRestoreVersion}`}
-        items={items}
+        items={filteredItems}
         focusedIndex={lastFocusedIndex}
-        shouldRestoreFocus={!isMenuExpanded && !isBackFocused}
+        shouldRestoreFocus={!isMenuExpanded && !isSearchFocused}
+        restoreFocusVersion={focusRestoreVersion}
         onSelectItem={handleSelectItem}
-        onFocusItem={(idx) => {
-          setLastFocusedIndex(idx);
-          setIsMenuExpanded(false);
-          setIsBackFocused(false);
-        }}
-        onMenuEscapeLeft={(idx) => {
-          setLastFocusedIndex(idx);
-          setIsMenuExpanded(true);
-        }}
+        onFocusItem={handleFocusItem}
+        onMenuEscapeLeft={handleMenuEscapeLeft}
       />
     );
   };
@@ -342,30 +489,26 @@ export const ContinueWatchingScreen = () => {
             </View>
 
             <View style={styles.brandRight}>
-              <TouchableOpacity
-                style={[
-                  styles.backButton,
-                  isBackFocused && styles.backButtonFocused,
-                ]}
-                onFocus={() => {
-                  setIsMenuExpanded(false);
-                  setIsBackFocused(true);
-                }}
-                onBlur={() => setIsBackFocused(false)}
-                onPress={handleBack}
-                focusable={true}
-                activeOpacity={1}
-                accessibilityRole="button"
-                accessibilityLabel="Back"
-                testID="cw-back-button">
-                <Text
-                  style={[
-                    styles.backButtonText,
-                    isBackFocused && styles.backButtonTextFocused,
-                  ]}>
-                  ‹ Back
-                </Text>
-              </TouchableOpacity>
+              <View style={styles.searchWrapper}>
+                <CommonSearch
+                  value={searchQuery}
+                  onChangeText={(text) => {
+                    setSearchQuery(text);
+                    setLastFocusedIndex(0);
+                  }}
+                  placeholder="Search continue watching"
+                  onFocus={() => {
+                    setIsMenuExpanded(false);
+                    setIsSearchFocused(true);
+                  }}
+                  onBlur={() => setIsSearchFocused(false)}
+                  onFocusEscapeDown={() => {
+                    setIsSearchFocused(false);
+                    setFocusRestoreVersion((v) => v + 1);
+                  }}
+                  testID="cw-search-input"
+                />
+              </View>
 
               {activeProfile?.name ? (
                 <View style={styles.profileBadge} testID="cw-profile-badge">
@@ -400,7 +543,9 @@ export const ContinueWatchingScreen = () => {
               {status === 'success' && items.length > 0 ? (
                 <View style={styles.countPill}>
                   <Text style={styles.countBadge} testID="cw-item-count">
-                    {`${items.length} ${items.length === 1 ? 'item' : 'items'}`}
+                    {`${filteredItems.length} ${
+                      filteredItems.length === 1 ? 'item' : 'items'
+                    }`}
                   </Text>
                 </View>
               ) : null}

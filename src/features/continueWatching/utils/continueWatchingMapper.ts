@@ -59,13 +59,6 @@ export const isEligibleContinueWatchRecord = (
     return false;
   }
   if (
-    !record.title ||
-    typeof record.title !== 'string' ||
-    !record.title.trim()
-  ) {
-    return false;
-  }
-  if (
     typeof record.progress !== 'number' ||
     !Number.isFinite(record.progress) ||
     record.progress < CONTINUE_WATCHING_MIN_PROGRESS ||
@@ -76,7 +69,7 @@ export const isEligibleContinueWatchRecord = (
   if (
     typeof record.currentTime !== 'number' ||
     !Number.isFinite(record.currentTime) ||
-    record.currentTime <= 0
+    record.currentTime < 0
   ) {
     return false;
   }
@@ -171,6 +164,8 @@ export const mapRecordToContinueWatchingItem = (
 
   const isEpisode = Boolean(
     episodeMatch ||
+      record.contentType === 'episode' ||
+      record.seriesId ||
       catalogMatch?.seriesId ||
       catalogMatch?.contentType === 'episode' ||
       catalogMatch?.meta?.includes('Series'),
@@ -184,11 +179,6 @@ export const mapRecordToContinueWatchingItem = (
       ? record.duration
       : episodeMatch?.duration && episodeMatch.duration > 0
       ? episodeMatch.duration
-      : undefined;
-
-  const remainingSeconds =
-    resolvedDuration !== undefined && resolvedDuration > record.currentTime
-      ? Math.max(0, Math.round(resolvedDuration - record.currentTime))
       : undefined;
 
   const progress = Math.min(
@@ -205,10 +195,30 @@ export const mapRecordToContinueWatchingItem = (
   const resolvedTitle =
     episodeMatch?.title || catalogMatch?.title || record.title;
 
+  if (!resolvedTitle || !resolvedTitle.trim()) {
+    return null;
+  }
+
+  const effectiveCurrentTime =
+    record.currentTime > 0
+      ? record.currentTime
+      : resolvedDuration !== undefined
+      ? Math.round(progress * resolvedDuration)
+      : 0;
+
+  const remainingSeconds =
+    resolvedDuration !== undefined && resolvedDuration > effectiveCurrentTime
+      ? Math.max(0, Math.round(resolvedDuration - effectiveCurrentTime))
+      : undefined;
+
   const seasonNumber =
-    episodeMatch?.seasonNumber ?? (catalogMatch as any)?.seasonNumber;
+    episodeMatch?.seasonNumber ??
+    (catalogMatch as any)?.seasonNumber ??
+    record.seasonNumber;
   const episodeNumber =
-    episodeMatch?.episodeNumber ?? (catalogMatch as any)?.episodeNumber;
+    episodeMatch?.episodeNumber ??
+    (catalogMatch as any)?.episodeNumber ??
+    record.episodeNumber;
   const seriesTitle =
     episodeMatch?.seriesTitle ?? (catalogMatch as any)?.seriesTitle;
 
@@ -224,7 +234,7 @@ export const mapRecordToContinueWatchingItem = (
     image: resolvedImage,
     videoUrl: resolvedVideoUrl,
     progress,
-    savedPositionSeconds: record.currentTime,
+    savedPositionSeconds: effectiveCurrentTime,
     contentType,
     maturityRating:
       episodeMatch?.maturityRating ?? catalogMatch?.maturityRating,
@@ -232,7 +242,7 @@ export const mapRecordToContinueWatchingItem = (
     rating: episodeMatch?.rating ?? catalogMatch?.rating,
     badge: episodeBadge || episodeMatch?.badge || catalogMatch?.badge,
     description: episodeMatch?.description ?? catalogMatch?.description,
-    seriesId: episodeMatch?.seriesId ?? catalogMatch?.seriesId,
+    seriesId: episodeMatch?.seriesId ?? catalogMatch?.seriesId ?? record.seriesId,
     seasonNumber,
     episodeNumber,
     seekbarType: episodeMatch?.seekbarType ?? catalogMatch?.seekbarType,
@@ -252,7 +262,7 @@ export const mapRecordToContinueWatchingItem = (
     videoUrl: resolvedVideoUrl,
     progress,
     progressPercent,
-    currentTime: record.currentTime,
+    currentTime: effectiveCurrentTime,
     duration: resolvedDuration,
     remainingSeconds,
     updatedAt: record.updatedAt,
@@ -284,20 +294,49 @@ export const buildContinueWatchingList = (
 
   const seenIds = new Set<string>();
   const mapped: ContinueWatchingItem[] = [];
+  let movieCount = 0;
+  let episodeCount = 0;
+  let metadataMatched = 0;
+  let metadataMissing = 0;
+  let excludedCount = 0;
+  const exclusionReasons: Record<string, number> = {};
+
+  const recordExclusion = (reason: string) => {
+    excludedCount += 1;
+    exclusionReasons[reason] = (exclusionReasons[reason] || 0) + 1;
+  };
 
   for (const record of records) {
+    if (!isEligibleContinueWatchRecord(record)) {
+      recordExclusion('ineligible_or_malformed');
+      continue;
+    }
     const item = mapRecordToContinueWatchingItem(record);
     if (!item) {
+      recordExclusion('missing_catalog_and_source');
       continue;
     }
     if (seenIds.has(item.contentId)) {
+      recordExclusion('duplicate_content_id');
       continue;
     }
     if (!canProfileAccessContent(activeProfile, item.rawContent)) {
+      recordExclusion('parental_control_restricted');
       continue;
     }
     seenIds.add(item.contentId);
     mapped.push(item);
+
+    if (item.contentType === 'episode') {
+      episodeCount += 1;
+    } else {
+      movieCount += 1;
+    }
+    if (item.hasCatalogMatch) {
+      metadataMatched += 1;
+    } else {
+      metadataMissing += 1;
+    }
   }
 
   mapped.sort((a, b) => {
@@ -305,6 +344,13 @@ export const buildContinueWatchingList = (
     const timeB = new Date(b.updatedAt).getTime() || 0;
     return timeB - timeA;
   });
+
+  if (typeof __DEV__ !== 'undefined' && __DEV__) {
+    console.log(
+      `[ContinueWatching][Debug] Firestore records: ${records.length}, Movies: ${movieCount}, Episodes: ${episodeCount}, Metadata matched: ${metadataMatched}, Metadata missing: ${metadataMissing}, Excluded: ${excludedCount}, Final items: ${mapped.length}`,
+      excludedCount > 0 ? exclusionReasons : '',
+    );
+  }
 
   return mapped;
 };

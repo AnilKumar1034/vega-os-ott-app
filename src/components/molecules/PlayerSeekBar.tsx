@@ -1073,6 +1073,11 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                   accessibilityRole="button"
                   accessibilityLabel={strings.playerControls.startFromBeginning}
                   testID="player-start-from-beginning-button">
+                  <Image
+                    source={require('../../assets/seekbar_restart.png')}
+                    style={styles.quickActionIcon}
+                    resizeMode="contain"
+                  />
                   <Text style={styles.quickActionButtonText}>
                     {strings.playerControls.startFromBeginning}
                   </Text>
@@ -1093,6 +1098,11 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                   accessibilityRole="button"
                   accessibilityLabel={strings.playerControls.skipIntro}
                   testID="player-skip-intro-button">
+                  <Image
+                    source={require('../../assets/seekbar_skip_intro.png')}
+                    style={styles.quickActionIcon}
+                    resizeMode="contain"
+                  />
                   <Text style={styles.quickActionButtonText}>
                     {strings.playerControls.skipIntro}
                   </Text>
@@ -1114,8 +1124,12 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                     accessibilityRole="button"
                     accessibilityLabel={strings.nextEpisode.nextEpisodeButton}
                     testID="player-next-episode-button">
+                    <Image
+                      source={require('../../assets/seekbar_next_episode.png')}
+                      style={styles.quickActionIcon}
+                      resizeMode="contain"
+                    />
                     <Text style={styles.quickActionButtonText}>
-                      <Text style={styles.buttonMicroIcon}>⏭ </Text>
                       {strings.nextEpisode.nextEpisodeButton}
                     </Text>
                   </TouchableOpacity>
@@ -1694,12 +1708,21 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel={strings.accessibility.switchMarkers}
                 testID="type-pill-markers">
+                <Image
+                  source={require('../../assets/seekbar_markers.png')}
+                  style={[
+                    styles.typePillIcon,
+                    (type === 'markers' || focusedButton === 'type-markers') &&
+                      styles.typePillIconActive,
+                  ]}
+                  resizeMode="contain"
+                />
                 <Text
                   style={[
                     styles.typePillText,
                     type === 'markers' && styles.typePillTextActive,
                   ]}>
-                  {strings.playerControls.markers}
+                  Markers
                 </Text>
               </TouchableOpacity>
 
@@ -1722,12 +1745,22 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel={strings.accessibility.switchBreakMarkers}
                 testID="type-pill-break-markers">
+                <Image
+                  source={require('../../assets/seekbar_breaks.png')}
+                  style={[
+                    styles.typePillIcon,
+                    (type === 'break-markers' ||
+                      focusedButton === 'type-break-markers') &&
+                      styles.typePillIconActive,
+                  ]}
+                  resizeMode="contain"
+                />
                 <Text
                   style={[
                     styles.typePillText,
                     type === 'break-markers' && styles.typePillTextActive,
                   ]}>
-                  {strings.playerControls.breakSegments}
+                  Breaks & Segments
                 </Text>
               </TouchableOpacity>
 
@@ -1749,12 +1782,21 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel={strings.accessibility.switchLimits}
                 testID="type-pill-limits">
+                <Image
+                  source={require('../../assets/seekbar_limits.png')}
+                  style={[
+                    styles.typePillIcon,
+                    (type === 'limits' || focusedButton === 'type-limits') &&
+                      styles.typePillIconActive,
+                  ]}
+                  resizeMode="contain"
+                />
                 <Text
                   style={[
                     styles.typePillText,
                     type === 'limits' && styles.typePillTextActive,
                   ]}>
-                  {strings.playerControls.limits}
+                  Limits
                 </Text>
               </TouchableOpacity>
 
@@ -1776,12 +1818,22 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel={strings.accessibility.switchLongPress}
                 testID="type-pill-long-press">
+                <Image
+                  source={require('../../assets/seekbar_long_press.png')}
+                  style={[
+                    styles.typePillIcon,
+                    (type === 'long-press' ||
+                      focusedButton === 'type-long-press') &&
+                      styles.typePillIconActive,
+                  ]}
+                  resizeMode="contain"
+                />
                 <Text
                   style={[
                     styles.typePillText,
                     type === 'long-press' && styles.typePillTextActive,
                   ]}>
-                  {strings.playerControls.longPress}
+                  Long Press
                 </Text>
               </TouchableOpacity>
 
@@ -1806,13 +1858,33 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                   strings.accessibility.switchFastForwardRewind
                 }
                 testID="type-pill-fast-forward-rewind">
+                <Image
+                  source={REWIND_IMG}
+                  style={[
+                    styles.typePillIcon,
+                    (type === 'fast-forward-rewind' ||
+                      focusedButton === 'type-fast-forward-rewind') &&
+                      styles.typePillIconActive,
+                  ]}
+                  resizeMode="contain"
+                />
                 <Text
                   style={[
                     styles.typePillText,
                     type === 'fast-forward-rewind' && styles.typePillTextActive,
                   ]}>
-                  {strings.playerControls.fastForwardRewind}
+                  FF / REW
                 </Text>
+                <Image
+                  source={FAST_FORWARD_IMG}
+                  style={[
+                    styles.typePillIcon,
+                    (type === 'fast-forward-rewind' ||
+                      focusedButton === 'type-fast-forward-rewind') &&
+                      styles.typePillIconActive,
+                  ]}
+                  resizeMode="contain"
+                />
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -1834,12 +1906,22 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel={strings.accessibility.switchThumbnails}
                 testID="type-pill-thumbnail-images">
+                <Image
+                  source={require('../../assets/seekbar_thumbnails.png')}
+                  style={[
+                    styles.typePillIcon,
+                    (isThumbnailType ||
+                      focusedButton === 'type-thumbnail-images') &&
+                      styles.typePillIconActive,
+                  ]}
+                  resizeMode="contain"
+                />
                 <Text
                   style={[
                     styles.typePillText,
                     isThumbnailType && styles.typePillTextActive,
                   ]}>
-                  {strings.playerControls.thumbnails}
+                  Thumbnails
                 </Text>
               </TouchableOpacity>
 
@@ -1864,12 +1946,22 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                   strings.accessibility.switchCustomDisabling
                 }
                 testID="type-pill-custom-disabling">
+                <Image
+                  source={require('../../assets/seekbar_disabling.png')}
+                  style={[
+                    styles.typePillIcon,
+                    (type === 'custom-disabling' ||
+                      focusedButton === 'type-custom-disabling') &&
+                      styles.typePillIconActive,
+                  ]}
+                  resizeMode="contain"
+                />
                 <Text
                   style={[
                     styles.typePillText,
                     type === 'custom-disabling' && styles.typePillTextActive,
                   ]}>
-                  {strings.playerControls.customDisabling}
+                  Disabling
                 </Text>
               </TouchableOpacity>
             </View>

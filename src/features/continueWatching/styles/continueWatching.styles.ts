@@ -6,6 +6,24 @@ import {sizes, spacing} from '../../../theme/sizes';
 export const CARD_WIDTH = 416;
 export const CARD_HEIGHT = 252;
 export const CARD_IMAGE_HEIGHT = 158;
+export const CARD_COLUMN_GAP = spacing.huge;
+export const CARD_ROW_GAP = spacing.huge;
+
+/**
+ * Computes responsive 2-column card dimensions for 1080p (960dp) and 720p (640dp) TV layouts.
+ */
+export const getResponsiveCardDimensions = (windowWidth: number) => {
+  const sidebarWidth = sizes.menuWidthCollapsed || 45;
+  const horizontalPadding = spacing.screenPadding + spacing.screenHorizontal;
+  const availableWidth = Math.max(
+    480,
+    windowWidth - sidebarWidth - horizontalPadding - CARD_COLUMN_GAP - 8,
+  );
+  const width = Math.min(440, Math.max(240, Math.floor(availableWidth / 2)));
+  const imageHeight = Math.round(width * 0.38);
+  const height = imageHeight + 94;
+  return {width, height, imageHeight};
+};
 
 const BG_OBSIDIAN = '#070810';
 const CARD_SURFACE = '#101220';
@@ -120,6 +138,9 @@ export const styles = StyleSheet.create({
     marginTop: spacing.md,
     marginBottom: spacing.huge,
   },
+  searchWrapper: {
+    width: 240,
+  },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -158,7 +179,7 @@ export const styles = StyleSheet.create({
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.huge,
   },
   countPill: {
     backgroundColor: GLASS_SURFACE,
@@ -210,11 +231,12 @@ export const styles = StyleSheet.create({
   },
   gridContent: {
     paddingBottom: spacing.section,
-    paddingTop: spacing.xs,
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.md,
   },
   columnWrapper: {
-    gap: spacing.huge,
-    marginBottom: spacing.huge,
+    gap: CARD_COLUMN_GAP,
+    marginBottom: CARD_ROW_GAP,
   },
   card: {
     width: CARD_WIDTH,

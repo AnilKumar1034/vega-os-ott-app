@@ -11,7 +11,7 @@ import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
 import {MenuIcon} from '../atoms/MenuIcon';
 import {colors} from '../../theme/colors';
 import {styles} from './CommonSearch.styles';
-import {isKeyDown} from '../../utils/inputUtils';
+import {isKeyDown, isSelectEvent} from '../../utils/inputUtils';
 
 import {strings} from '../../constants/strings';
 
@@ -54,6 +54,8 @@ export const CommonSearch = ({
     const type = evt.eventType?.toLowerCase();
     if (type === 'down') {
       onFocusEscapeDown?.();
+    } else if (isSelectEvent(type)) {
+      inputRef.current?.focus();
     }
   });
 

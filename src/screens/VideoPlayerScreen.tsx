@@ -87,7 +87,11 @@ import {
   isAutoplayEnabled,
 } from '../services/episodeService';
 import {NextEpisodeModal} from '../components/molecules/NextEpisodeModal';
-import {analyticsService, playbackSessionManager} from '../analytics';
+import {
+  AnalyticsEvent,
+  analyticsService,
+  playbackSessionManager,
+} from '../analytics';
 import {
   PlaybackSpeed,
   SubtitleAppearanceSettings,
@@ -348,6 +352,15 @@ export const VideoPlayerScreen = () => {
 
   const playbackProfileIdRef = useRef<string | null>(activeProfile?.id || null);
   const historyRecordedForSessionRef = useRef(false);
+  const isPlayerDisposedRef = useRef(false);
+  const lastSyncErrorReportedAtRef = useRef(0);
+
+  useEffect(() => {
+    isPlayerDisposedRef.current = false;
+    return () => {
+      isPlayerDisposedRef.current = true;
+    };
+  }, []);
   useEffect(() => {
     if (!playbackProfileIdRef.current && activeProfile?.id) {
       playbackProfileIdRef.current = activeProfile.id;
@@ -377,6 +390,8 @@ export const VideoPlayerScreen = () => {
 
   const [playbackTime, setPlaybackTime] = useState(0);
   const [playbackDuration, setPlaybackDuration] = useState(0);
+  const playbackDurationRef = useRef(0);
+  playbackDurationRef.current = playbackDuration;
 
   const handleSyncSeekRequested = useCallback((targetSeconds: number) => {
     const target = Math.max(0, targetSeconds);
@@ -1486,6 +1501,7 @@ export const VideoPlayerScreen = () => {
   const currentSurfaceHandleRef = useRef<string | null>(null);
 
   const releaseMediaResourcesSync = useCallback(() => {
+    isPlayerDisposedRef.current = true;
     try {
       if (player) {
         player.pause?.();
@@ -1603,6 +1619,9 @@ export const VideoPlayerScreen = () => {
     const onError = (evt: any) => {
       if (!disposed) {
         console.log('Player error event:', evt);
+        if (!isLive && !isPlayerDisposedRef.current) {
+          void persistProgress(true);
+        }
         const playerErr = player?.error || evt;
         const currentPos = player?.currentTime || playbackTimeRef.current;
         const isRecoverable = isRecoverablePlaybackError(playerErr);
@@ -2192,12 +2211,24 @@ export const VideoPlayerScreen = () => {
   const persistProgress = useCallback(
     async (force = false) => {
       const targetProfileId = playbackProfileIdRef.current || activeProfile?.id;
-      if (isLive || !player || !movie?.id || !user || !targetProfileId) {
+      if (
+        isLive ||
+        isPlayerDisposedRef.current ||
+        !player ||
+        !movie?.id ||
+        !user ||
+        !targetProfileId
+      ) {
         return;
       }
 
-      const currentTime = Number(player.currentTime || 0);
-      const duration = Number(player.duration || 0);
+      const currentTime = Number(player.currentTime || playbackTimeRef.current || 0);
+      const duration = Number(
+        player.duration ||
+          playbackDurationRef.current ||
+          (movie as any)?.duration ||
+          0,
+      );
       if (!currentTime || currentTime <= 0 || !Number.isFinite(currentTime)) {
         return;
       }
@@ -2233,9 +2264,24 @@ export const VideoPlayerScreen = () => {
         }
       } catch (error: any) {
         console.log('Save continue watch error:', error);
+        const now = Date.now();
+        if (now - lastSyncErrorReportedAtRef.current >= 15000) {
+          lastSyncErrorReportedAtRef.current = now;
+          analyticsService
+            .track(AnalyticsEvent.CONTINUE_WATCHING_PROGRESS_SYNC_FAILED, {
+              content_type:
+                (movie as any)?.contentType === 'episode' ||
+                (movie as any)?.seriesId
+                  ? 'episode'
+                  : 'movie',
+              error_category: error?.message || 'firestore_write_failed',
+              profile_type: activeProfile?.isKids ? 'kids' : 'adult',
+            })
+            .catch(() => {});
+        }
       }
     },
-    [activeProfile?.id, isLive, movie, player, user],
+    [activeProfile?.id, activeProfile?.isKids, isLive, movie, player, user],
   );
 
   const handlePlayNextEpisode = useCallback(
@@ -2299,6 +2345,13 @@ export const VideoPlayerScreen = () => {
         })
         .catch(() => {});
 
+      // Persist partial progress on previous episode if switching before completion;
+      // if already completed, onEnded already cleared it.
+      if (!isLive && !hasTriggeredEpisodeEndRef.current && !isPlayerDisposedRef.current) {
+        void persistProgress(true);
+      }
+      isPlayerDisposedRef.current = true;
+
       navigation.replace(Routes.VideoPlayer, {
         movieId: ep.id,
         movie: {
@@ -2313,8 +2366,10 @@ export const VideoPlayerScreen = () => {
           cast: ep.cast || movie.cast,
           director: ep.director || movie.director,
           seekbarType: ep.seekbarType || movie.seekbarType,
+          contentType: 'episode',
           seriesId: ep.seriesId,
-          seriesTitle: ep.seriesTitle || movie.title,
+          seriesTitle:
+            ep.seriesTitle || (movie as any).seriesTitle || movie.title,
           seasonNumber: ep.seasonNumber,
           episodeNumber: ep.episodeNumber,
         },
@@ -2325,10 +2380,22 @@ export const VideoPlayerScreen = () => {
         series_id: ep.seriesId,
         episodeId: ep.id,
         episode_id: ep.id,
-        sourceScreen: 'VideoPlayer',
+        sourceScreen:
+          route.params?.sourceScreen === 'ContinueWatching'
+            ? 'ContinueWatching'
+            : 'VideoPlayer',
       });
     },
-    [activeProfile, movie, navigation, resolvedNextEpisode, userProfile],
+    [
+      activeProfile,
+      isLive,
+      movie,
+      navigation,
+      persistProgress,
+      resolvedNextEpisode,
+      route.params?.sourceScreen,
+      userProfile,
+    ],
   );
 
   const handlePlayNextEpisodeRef = useRef(handlePlayNextEpisode);
@@ -2510,7 +2577,7 @@ export const VideoPlayerScreen = () => {
         timeSyncTimerRef.current = null;
       }
       if (!isLive) {
-        void persistProgress();
+        void persistProgress(true);
       }
     };
 
@@ -2655,8 +2722,8 @@ export const VideoPlayerScreen = () => {
         player.removeEventListener('seeked', onSeeked);
       }
 
-      if (!isLive) {
-        void persistProgress();
+      if (!isLive && !isPlayerDisposedRef.current) {
+        void persistProgress(true);
       }
     };
   }, [
@@ -2691,6 +2758,7 @@ export const VideoPlayerScreen = () => {
         setIsPlaybackPaused(true);
         releaseMediaResourcesSync();
       } else if (nextAppState === 'active') {
+        isPlayerDisposedRef.current = false;
         if (player) {
           void (async () => {
             try {
@@ -2795,7 +2863,12 @@ export const VideoPlayerScreen = () => {
     if (isLive && Date.now() - playerOpenedAtRef.current < 750) {
       return;
     }
-    await persistProgress();
+    if (!isLive && !isPlayerDisposedRef.current) {
+      await Promise.race([
+        persistProgress(true).catch(() => {}),
+        new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+      ]);
+    }
     playbackSessionManager
       .recordStop({
         position: player?.currentTime || 0,
@@ -2811,7 +2884,10 @@ export const VideoPlayerScreen = () => {
       });
       return;
     }
-    if (isLive && navigation.canGoBack?.()) {
+    if (
+      (isLive || route.params?.sourceScreen === 'ContinueWatching') &&
+      navigation.canGoBack?.()
+    ) {
       navigation.goBack();
       return;
     }
@@ -3280,9 +3356,11 @@ export const VideoPlayerScreen = () => {
                   : activeSubtitleTrack?.label || strings.subtitles.english,
               )}
               testID="player-subtitles-button">
-              <Text style={styles.ccBadgeText}>
-                {strings.subtitles.ccBadge}
-              </Text>
+              <Image
+                source={require('../assets/player_subtitles.png')}
+                style={styles.topActionIcon}
+                resizeMode="contain"
+              />
               <Text style={styles.ccLabelText}>
                 {selectedSubtitleTrackId === SUBTITLE_OFF_ID
                   ? `Subtitles: ${strings.subtitles.off}`
@@ -3314,9 +3392,11 @@ export const VideoPlayerScreen = () => {
                 activeAudioTrack?.label || strings.audioTracks.original,
               )}
               testID="player-audio-button">
-              <Text style={styles.audioBadgeText}>
-                {strings.audioTracks.audioBadge}
-              </Text>
+              <Image
+                source={require('../assets/player_audio.png')}
+                style={styles.topActionIcon}
+                resizeMode="contain"
+              />
               <Text style={styles.audioLabelText}>
                 {`Audio: ${
                   activeAudioTrack?.label || strings.audioTracks.original
@@ -3348,11 +3428,11 @@ export const VideoPlayerScreen = () => {
                   'Auto',
               )}
               testID="player-quality-button">
-              <Text style={styles.qualityBadgeTag}>
-                {activeVideoQuality?.badge ||
-                  strings.videoQuality?.qualityBadge ||
-                  'QUALITY'}
-              </Text>
+              <Image
+                source={require('../assets/player_quality.png')}
+                style={styles.topActionIcon}
+                resizeMode="contain"
+              />
               <Text style={styles.qualityLabelText}>
                 {`Quality: ${
                   activeVideoQuality?.shortLabel ||
@@ -3397,9 +3477,11 @@ export const VideoPlayerScreen = () => {
                   `${playbackSpeed}x`,
                 )}
                 testID="player-speed-button">
-                <Text style={styles.speedBadgeTag}>
-                  {strings.playerControls.speedBadge || 'SPEED'}
-                </Text>
+                <Image
+                  source={require('../assets/player_speed.png')}
+                  style={styles.topActionIcon}
+                  resizeMode="contain"
+                />
                 <Text style={styles.speedLabelText}>
                   {`Speed: ${playbackSpeed}x`}
                 </Text>

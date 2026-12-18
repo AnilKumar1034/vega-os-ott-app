@@ -1,6 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FlatList, ImageBackground, Text, View} from 'react-native';
-import {useNavigation} from '@react-navigation/native';
+import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {TVFocusGuideView, useTVEventHandler} from '@amazon-devices/react-native-kepler';
 import {CommonHeader} from '../components/molecules/CommonHeader';
 import {ContentRow} from '../components/molecules/ContentRow';
@@ -45,6 +45,7 @@ import {
   filterContentRowsForProfile,
   filterHeroSlidesForProfile,
 } from '../utils/contentAccessPolicy';
+import {findEpisodeById} from '../features/continueWatching/utils/continueWatchingMapper';
 import {findContentById, deeplinkManager} from '../utils/deeplink';
 import {filterContentRows, filterHeroSlides} from '../utils/searchUtils';
 import {styles} from './HomeScreen.styles';
@@ -59,6 +60,14 @@ const useSafeNavigation = () => {
       goBack: () => {},
       replace: () => {},
     } as any;
+  }
+};
+
+const useSafeFocusEffect = (effect: () => void | (() => void)) => {
+  try {
+    useFocusEffect(effect);
+  } catch {
+    // Fallback when rendered outside NavigationContainer in tests
   }
 };
 
@@ -182,6 +191,20 @@ export const HomeScreen = () => {
     }
   }, [user, activeProfile?.id]);
 
+  const loadLibraryStateRef = useRef(loadLibraryState);
+  loadLibraryStateRef.current = loadLibraryState;
+  const isFirstHomeFocusRef = useRef(true);
+
+  useSafeFocusEffect(
+    useCallback(() => {
+      if (isFirstHomeFocusRef.current) {
+        isFirstHomeFocusRef.current = false;
+        return;
+      }
+      loadLibraryStateRef.current().catch(() => {});
+    }, []),
+  );
+
   useEffect(() => {
     let isCurrent = true;
 
@@ -230,21 +253,30 @@ export const HomeScreen = () => {
   const continueWatchingItems = useMemo<HomeContentItem[]>(() => {
     return continueWatchRecords
       .map((record) => {
+        const episodeItem = findEpisodeById(record.contentId);
         const fullItem = findContentById(record.contentId);
         const isEpisode = Boolean(
-          fullItem?.seriesId || fullItem?.meta?.includes('Series'),
+          episodeItem ||
+            record.contentType === 'episode' ||
+            record.seriesId ||
+            fullItem?.seriesId ||
+            fullItem?.meta?.includes('Series'),
         );
         return {
           id: record.contentId,
-          maturityRating: fullItem?.maturityRating,
-          title: record.title,
-          image: record.imageUri
-            ? {uri: record.imageUri}
-            : require('../assets/background.png'),
+          maturityRating: episodeItem?.maturityRating ?? fullItem?.maturityRating,
+          title: record.title || episodeItem?.title || fullItem?.title || '',
+          image:
+            episodeItem?.image ||
+            fullItem?.image ||
+            (record.imageUri
+              ? {uri: record.imageUri}
+              : require('../assets/background.png')),
           progress: record.progress,
-          videoUrl: record.videoUrl,
+          videoUrl: episodeItem?.videoUrl || fullItem?.videoUrl || record.videoUrl,
           savedPositionSeconds: record.currentTime,
           contentType: (isEpisode ? 'episode' : 'movie') as 'episode' | 'movie',
+          seriesId: episodeItem?.seriesId ?? fullItem?.seriesId ?? record.seriesId,
         };
       })
       .filter((item) => canProfileAccessContent(activeProfile, item));
@@ -497,6 +529,16 @@ export const HomeScreen = () => {
           setIsAnyCardFocused(false);
           setIsMenuExpanded(true);
         }}
+        onViewAllPress={
+          row.id === 'continue-watching'
+            ? () => navigation.navigate(Routes.ContinueWatching)
+            : undefined
+        }
+        viewAllTestID={
+          row.id === 'continue-watching'
+            ? 'continue-watching-view-all'
+            : undefined
+        }
       />
     );
   };

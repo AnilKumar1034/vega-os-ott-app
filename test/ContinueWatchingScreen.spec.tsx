@@ -370,7 +370,10 @@ describe('ContinueWatchingScreen', () => {
       expect(screen.queryByTestId('cw-card-kalki')).toBeNull();
       expect(screen.getByTestId('cw-empty-state')).toBeTruthy();
     });
-    expect(fetchSpy).toHaveBeenLastCalledWith('profile-kids-1');
+    expect(fetchSpy).toHaveBeenLastCalledWith('profile-kids-1', {
+      throwOnError: true,
+      pageSize: 50,
+    });
   });
 
   it('refreshes and restores focus when returning from playback', async () => {
@@ -400,13 +403,64 @@ describe('ContinueWatchingScreen', () => {
     });
   });
 
-  it('navigates back when Back button is pressed', async () => {
+  it('navigates back when TV remote Back event is pressed', async () => {
+    const {useTVEventHandler} = require('@amazon-devices/react-native-kepler');
     fetchSpy.mockResolvedValueOnce([]);
     const screen = render(<ContinueWatchingScreen />);
     await act(async () => {});
     await screen.findByTestId('cw-empty-state');
 
-    fireEvent.press(screen.getByTestId('cw-back-button'));
+    const backHandler = useTVEventHandler.mock.calls
+      .map((c: any) => c[0])
+      .find((fn: any) => fn?.toString?.().includes('isBackEvent'));
+
+    expect(backHandler).toBeDefined();
+    act(() => {
+      backHandler({eventType: 'back', eventKeyAction: 0});
+    });
     expect(mockGoBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('filters Continue Watching items via search input and supports Clear Search', async () => {
+    fetchSpy.mockResolvedValueOnce([
+      {
+        contentId: 'interstellar',
+        title: 'Interstellar',
+        progress: 0.35,
+        currentTime: 1260,
+        duration: 3600,
+        updatedAt: '2026-12-16T10:00:00.000Z',
+      },
+      {
+        contentId: 'angel-one-ep-15',
+        title: '11001001',
+        progress: 0.5,
+        currentTime: 1380,
+        duration: 2760,
+        updatedAt: '2026-12-16T12:00:00.000Z',
+      },
+    ]);
+
+    const screen = render(<ContinueWatchingScreen />);
+    await act(async () => {});
+
+    await waitFor(() => {
+      expect(screen.getByTestId('cw-card-interstellar')).toBeTruthy();
+      expect(screen.getByTestId('cw-card-angel-one-ep-15')).toBeTruthy();
+    });
+
+    const searchInput = screen.getByTestId('cw-search-input');
+    fireEvent.changeText(searchInput, 'Star Trek');
+
+    expect(screen.queryByTestId('cw-card-interstellar')).toBeNull();
+    expect(screen.getByTestId('cw-card-angel-one-ep-15')).toBeTruthy();
+    expect(screen.getByTestId('cw-item-count').props.children).toBe('1 item');
+
+    fireEvent.changeText(searchInput, 'NonExistentMovieXYZ');
+    expect(screen.getByTestId('cw-search-empty-state')).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId('cw-clear-search-button'));
+    expect(screen.getByTestId('cw-card-interstellar')).toBeTruthy();
+    expect(screen.getByTestId('cw-card-angel-one-ep-15')).toBeTruthy();
   });
 });

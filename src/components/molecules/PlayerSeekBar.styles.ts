@@ -94,6 +94,7 @@ export const styles = StyleSheet.create({
     marginRight: 3,
   },
   typePill: {
+    flexDirection: 'row',
     height: 22,
     paddingHorizontal: 7,
     borderRadius: 11,
@@ -102,6 +103,15 @@ export const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.14)',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 4,
+  },
+  typePillIcon: {
+    width: 10,
+    height: 10,
+    tintColor: 'rgba(255, 255, 255, 0.78)',
+  },
+  typePillIconActive: {
+    tintColor: SEEKBAR_COLORS.WHITE,
   },
   typePillActive: {
     backgroundColor: 'rgba(0, 168, 225, 0.28)',
@@ -386,6 +396,7 @@ export const styles = StyleSheet.create({
     marginLeft: 10,
   },
   quickActionButton: {
+    flexDirection: 'row',
     height: 24,
     paddingHorizontal: 9,
     borderRadius: 12,
@@ -394,6 +405,12 @@ export const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.18)',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 5,
+  },
+  quickActionIcon: {
+    width: 11,
+    height: 11,
+    tintColor: SEEKBAR_COLORS.WHITE,
   },
   quickActionButtonFocused: {
     backgroundColor: colors.heroAccent,

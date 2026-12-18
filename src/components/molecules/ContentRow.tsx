@@ -1,9 +1,10 @@
-import React, {useEffect, useRef} from 'react';
-import {FlatList, Text} from 'react-native';
-import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
+import React, {useEffect, useRef, useState} from 'react';
+import {FlatList, Text, TouchableOpacity, View} from 'react-native';
+import {TVFocusGuideView, useTVEventHandler} from '@amazon-devices/react-native-kepler';
 import {HomeContentRow} from '../../data/home';
 import {ContentRowCardItem} from './ContentRowCardItem';
 import {sizes, spacing} from '../../theme/sizes';
+import {isKeyDown, isSelectEvent} from '../../utils/inputUtils';
 import {styles} from './ContentRow.styles';
 
 interface ContentRowProps {
@@ -13,6 +14,8 @@ interface ContentRowProps {
   focusedCardIndex?: number;
   onMenuEscapeLeft?: () => void;
   selectionSource?: string;
+  onViewAllPress?: () => void;
+  viewAllTestID?: string;
 }
 
 export const ContentRow = React.forwardRef<any, ContentRowProps>(
@@ -24,10 +27,27 @@ export const ContentRow = React.forwardRef<any, ContentRowProps>(
       focusedCardIndex,
       onMenuEscapeLeft,
       selectionSource,
+      onViewAllPress,
+      viewAllTestID,
     }: ContentRowProps,
     ref,
   ) => {
     const listRef = useRef<FlatList<any>>(null);
+    const [isViewAllFocused, setIsViewAllFocused] = useState(false);
+    const isViewAllFocusedRef = useRef(isViewAllFocused);
+    isViewAllFocusedRef.current = isViewAllFocused;
+
+    useTVEventHandler((evt) => {
+      if (!isViewAllFocusedRef.current || !onViewAllPress || !evt) {
+        return;
+      }
+      if (!isKeyDown(evt.eventKeyAction)) {
+        return;
+      }
+      if (isSelectEvent(evt.eventType)) {
+        onViewAllPress();
+      }
+    });
     const targetCardIndex = Math.min(
       Math.max(0, focusedCardIndex ?? 0),
       Math.max(0, (row.items?.length || 1) - 1),
@@ -53,7 +73,32 @@ export const ContentRow = React.forwardRef<any, ContentRowProps>(
         style={styles.guide}
         autoFocus
         trapFocusRight>
-        <Text style={styles.title}>{row.title}</Text>
+        <View style={styles.headerRow}>
+          <Text style={styles.title}>{row.title}</Text>
+          {onViewAllPress ? (
+            <TouchableOpacity
+              style={[
+                styles.viewAllButton,
+                isViewAllFocused && styles.viewAllButtonFocused,
+              ]}
+              onFocus={() => setIsViewAllFocused(true)}
+              onBlur={() => setIsViewAllFocused(false)}
+              onPress={onViewAllPress}
+              focusable={true}
+              activeOpacity={1}
+              accessibilityRole="button"
+              accessibilityLabel={`View All ${row.title}`}
+              testID={viewAllTestID || `row-view-all-${row.id}`}>
+              <Text
+                style={[
+                  styles.viewAllText,
+                  isViewAllFocused && styles.viewAllTextFocused,
+                ]}>
+                View All ›
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
         <FlatList
           ref={listRef}
           horizontal

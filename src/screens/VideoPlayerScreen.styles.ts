@@ -242,6 +242,12 @@ export const styles = StyleSheet.create({
     fontWeight: fontWeights.semibold,
     letterSpacing: 0.2,
   },
+  topActionIcon: {
+    width: 13,
+    height: 13,
+    tintColor: colors.textPrimary,
+    marginRight: 5,
+  },
   ccChevronText: {
     color: colors.textPrimary,
     fontSize: 7.5,

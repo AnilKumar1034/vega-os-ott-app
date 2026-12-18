@@ -2,12 +2,19 @@ import {UserProfile} from '../../../profiles/types/Profile';
 import {UserProfileData} from '../../../services/authService';
 import {entitlementService} from '../../../services/entitlementService';
 import {saveLastWatchedEpisode} from '../../../services/episodeService';
-import {fetchContinueWatchItems} from '../../../services/watchProgressService';
+import {
+  fetchContinueWatchForContent,
+  fetchContinueWatchItems,
+} from '../../../services/watchProgressService';
+import {canProfileAccessContent} from '../../../utils/contentAccessPolicy';
 import {
   ContinueWatchingItem,
   ContinueWatchingResumeValidationResult,
 } from '../types/continueWatching.types';
-import {buildContinueWatchingList} from '../utils/continueWatchingMapper';
+import {
+  buildContinueWatchingList,
+  mapRecordToContinueWatchingItem,
+} from '../utils/continueWatchingMapper';
 
 export interface LoadContinueWatchingOptions {
   profileId?: string;
@@ -37,8 +44,52 @@ export const getContinueWatchingItems = async ({
     return [];
   }
 
-  const records = await fetchContinueWatchItems(targetProfileId.trim());
+  const records = await fetchContinueWatchItems(targetProfileId.trim(), {
+    throwOnError: true,
+    pageSize: 50,
+  });
   return buildContinueWatchingList(records, activeProfile);
+};
+
+/**
+ * Fetches and validates a single Continue Watching record for smart item-level
+ * reconciliation after returning from playback (avoids full-collection reads).
+ */
+export const getContinueWatchingItemForContent = async ({
+  profileId,
+  activeProfile,
+  contentId,
+}: LoadContinueWatchingOptions & {
+  contentId: string;
+}): Promise<ContinueWatchingItem | null> => {
+  const targetProfileId = profileId || activeProfile?.id;
+  if (
+    !targetProfileId ||
+    typeof targetProfileId !== 'string' ||
+    !targetProfileId.trim() ||
+    !contentId
+  ) {
+    return null;
+  }
+
+  const record = await fetchContinueWatchForContent(
+    targetProfileId.trim(),
+    contentId,
+  );
+  if (!record) {
+    return null;
+  }
+
+  const mapped = mapRecordToContinueWatchingItem(record);
+  if (!mapped) {
+    return null;
+  }
+
+  if (!canProfileAccessContent(activeProfile, mapped.rawContent)) {
+    return null;
+  }
+
+  return mapped;
 };
 
 /**
@@ -68,7 +119,7 @@ export const validateAndPrepareResume = (
   if (
     typeof item.currentTime !== 'number' ||
     !Number.isFinite(item.currentTime) ||
-    item.currentTime < 0
+    item.currentTime <= 0
   ) {
     return {
       allowed: false,
@@ -76,6 +127,14 @@ export const validateAndPrepareResume = (
       message: 'Saved playback position is invalid.',
     };
   }
+
+  const safeSeekSeconds =
+    typeof item.duration === 'number' &&
+    Number.isFinite(item.duration) &&
+    item.duration > 0 &&
+    item.currentTime > item.duration
+      ? Math.max(0, item.duration - 1)
+      : item.currentTime;
 
   // Authoritative parental-control + subscription entitlement check
   const accessResult = entitlementService.checkContentAccess(
@@ -120,7 +179,7 @@ export const validateAndPrepareResume = (
     title: item.title,
     image: item.image,
     videoUrl: item.videoUrl,
-    savedPositionSeconds: item.currentTime,
+    savedPositionSeconds: safeSeekSeconds,
     progress: item.progress,
     contentType: item.contentType,
     seriesId: item.seriesId,
@@ -134,7 +193,7 @@ export const validateAndPrepareResume = (
     routeParams: {
       movie: moviePayload,
       videoUrl: item.videoUrl,
-      seek: item.currentTime,
+      seek: safeSeekSeconds,
       selectionSource: 'continue_watching',
       source: 'continue_watching',
       sourceScreen: 'ContinueWatching',
