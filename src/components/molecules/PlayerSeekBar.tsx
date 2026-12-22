@@ -1134,6 +1134,57 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                     </Text>
                   </TouchableOpacity>
                 )}
+
+                <TouchableOpacity
+                  style={[
+                    styles.typePill,
+                    type === 'fast-forward-rewind' && styles.typePillActive,
+                    focusedButton === 'type-fast-forward-rewind' &&
+                      styles.typePillFocused,
+                  ]}
+                  onFocus={() => {
+                    onInteraction?.();
+                    setFocusedButton('type-fast-forward-rewind');
+                  }}
+                  onBlur={() => setFocusedButton(null)}
+                  onPress={() => {
+                    onInteraction?.();
+                    onTypeChange?.('fast-forward-rewind');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    strings.accessibility.switchFastForwardRewind
+                  }
+                  testID="type-pill-fast-forward-rewind">
+                  <Image
+                    source={REWIND_IMG}
+                    style={[
+                      styles.typePillIcon,
+                      (type === 'fast-forward-rewind' ||
+                        focusedButton === 'type-fast-forward-rewind') &&
+                        styles.typePillIconActive,
+                    ]}
+                    resizeMode="contain"
+                  />
+                  <Text
+                    style={[
+                      styles.typePillText,
+                      type === 'fast-forward-rewind' &&
+                        styles.typePillTextActive,
+                    ]}>
+                    FF / REW
+                  </Text>
+                  <Image
+                    source={FAST_FORWARD_IMG}
+                    style={[
+                      styles.typePillIcon,
+                      (type === 'fast-forward-rewind' ||
+                        focusedButton === 'type-fast-forward-rewind') &&
+                        styles.typePillIconActive,
+                    ]}
+                    resizeMode="contain"
+                  />
+                </TouchableOpacity>
               </View>
             </>
           )}
@@ -1150,7 +1201,7 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
         ) : (
           /* Dynamic Center Extra Controls based on active type */
           <View style={styles.centerExtraControls}>
-            {type === 'break-markers' && (
+            {/* {type === 'break-markers' && (
               <>
                 <TouchableOpacity
                   style={[
@@ -1191,7 +1242,7 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                   </Text>
                 </TouchableOpacity>
               </>
-            )}
+            )} */}
 
             {type === 'limits' && (
               <View style={styles.limitsBadge} testID="player-limits-badge">
@@ -1685,8 +1736,8 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
               </>
             )}
 
-            {/* Type Selector Pills */}
-            <View style={styles.typeSelectorRow} testID="seekbar-type-selector">
+            {/* Type Selector Pills (hidden except FF / REW moved next to Next Episode) */}
+            {/* <View style={styles.typeSelectorRow} testID="seekbar-type-selector">
               <Text style={styles.typeSelectorLabel}>
                 {strings.playerControls.typeLabel}
               </Text>
@@ -1840,56 +1891,6 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
               <TouchableOpacity
                 style={[
                   styles.typePill,
-                  type === 'fast-forward-rewind' && styles.typePillActive,
-                  focusedButton === 'type-fast-forward-rewind' &&
-                    styles.typePillFocused,
-                ]}
-                onFocus={() => {
-                  onInteraction?.();
-                  setFocusedButton('type-fast-forward-rewind');
-                }}
-                onBlur={() => setFocusedButton(null)}
-                onPress={() => {
-                  onInteraction?.();
-                  onTypeChange?.('fast-forward-rewind');
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  strings.accessibility.switchFastForwardRewind
-                }
-                testID="type-pill-fast-forward-rewind">
-                <Image
-                  source={REWIND_IMG}
-                  style={[
-                    styles.typePillIcon,
-                    (type === 'fast-forward-rewind' ||
-                      focusedButton === 'type-fast-forward-rewind') &&
-                      styles.typePillIconActive,
-                  ]}
-                  resizeMode="contain"
-                />
-                <Text
-                  style={[
-                    styles.typePillText,
-                    type === 'fast-forward-rewind' && styles.typePillTextActive,
-                  ]}>
-                  FF / REW
-                </Text>
-                <Image
-                  source={FAST_FORWARD_IMG}
-                  style={[
-                    styles.typePillIcon,
-                    (type === 'fast-forward-rewind' ||
-                      focusedButton === 'type-fast-forward-rewind') &&
-                      styles.typePillIconActive,
-                  ]}
-                  resizeMode="contain"
-                />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.typePill,
                   isThumbnailType && styles.typePillActive,
                   focusedButton === 'type-thumbnail-images' &&
                     styles.typePillFocused,
@@ -1964,7 +1965,7 @@ export const PlayerSeekBar: React.FC<PlayerSeekBarProps> = ({
                   Disabling
                 </Text>
               </TouchableOpacity>
-            </View>
+            </View> */}
           </View>
         )}
       </View>
