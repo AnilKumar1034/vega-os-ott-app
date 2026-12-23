@@ -309,7 +309,7 @@ describe('Notification Foundation (Day 1)', () => {
       ).toBe('users/u1/profiles/p1/notifications/n1');
     });
 
-    it('keeps production repository separate from dev-only mocks and avoids fake successes', async () => {
+    it('keeps production repository separate from dev-only mocks and blocks client creation', async () => {
       expect(notificationRepository).toBeInstanceOf(
         FirebaseNotificationRepository,
       );
@@ -320,17 +320,17 @@ describe('Notification Foundation (Day 1)', () => {
       expect((notificationsBarrel as Record<string, unknown>).DevOnlyMockNotificationRepository).toBeUndefined();
 
       await expect(
-        notificationRepository.getNotifications('u1', 'p1'),
-      ).rejects.toThrow('NOT_IMPLEMENTED_DAY_1');
-      await expect(
-        notificationRepository.getUnreadCount('u1', 'p1'),
-      ).rejects.toThrow('NOT_IMPLEMENTED_DAY_1');
-      await expect(
-        notificationRepository.markAsRead('u1', 'p1', 'n1'),
-      ).rejects.toThrow('NOT_IMPLEMENTED_DAY_1');
-      await expect(
-        notificationRepository.markAllAsRead('u1', 'p1'),
-      ).rejects.toThrow('NOT_IMPLEMENTED_DAY_1');
+        (notificationRepository as FirebaseNotificationRepository).createTrustedNotification({
+          userId: 'u1',
+          profileId: 'p1',
+          scope: 'PROFILE',
+          type: 'SUBSCRIPTION',
+          title: 'Sub',
+          message: 'Active',
+          actionType: 'OPEN_SUBSCRIPTION',
+          eventId: 'evt_1',
+        }),
+      ).rejects.toThrow('Client-side authoritative notification creation is prohibited');
     });
 
     it('guards DevOnlyMockNotificationRepository outside dev/test environments', () => {
@@ -357,11 +357,11 @@ describe('Notification Foundation (Day 1)', () => {
         userId: 'dev_user_1',
         profileId: 'dev_profile_1',
       });
-      expect(list.length).toBe(2);
+      expect(list.length).toBe(8);
       expect(await svc.getUnreadCount({
         userId: 'dev_user_1',
         profileId: 'dev_profile_1',
-      })).toBe(1);
+      })).toBe(5);
     });
   });
 });

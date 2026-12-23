@@ -3490,7 +3490,7 @@ export const VideoPlayerScreen = () => {
               </>
             )}
 
-            <View
+            {/* <View
               style={styles.seekbarBadge}
               pointerEvents="none"
               testID="player-seekbar-type-badge">
@@ -3511,7 +3511,7 @@ export const VideoPlayerScreen = () => {
                   ? 'SEEKBAR: CUSTOM DISABLING CONFIGURATION'
                   : 'SEEKBAR: THUMBNAIL IMAGES'}
               </Text>
-            </View>
+            </View> */}
             </TVFocusGuideView>
           </View>
 

@@ -101,6 +101,7 @@ export const strings = {
     categories: 'Categories',
     details: 'Details',
     watchParty: 'Watch Party',
+    notifications: 'Notifications',
     settings: 'Settings',
   },
 

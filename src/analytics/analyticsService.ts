@@ -118,6 +118,7 @@ export const SCREEN_CLASS_MAP: Record<string, string> = {
   PlayerTest: 'PlayerTestScreen',
   Settings: 'SettingsScreen',
   Profile: 'ProfileScreen',
+  Notifications: 'NotificationCenterScreen',
   EditProfile: 'EditProfileScreen',
   ProfileSelection: 'ProfileSelectionScreen',
   CreateProfile: 'CreateProfileScreen',

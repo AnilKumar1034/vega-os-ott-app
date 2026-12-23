@@ -28,6 +28,7 @@ import {
   WatchPartyJoinScreen,
   WatchPartyLobbyScreen,
 } from '../features/watchParty';
+import {NotificationCenterScreen} from '../features/notifications';
 import {LiveChannelDrmConfig} from '../features/live-tv/models/LiveChannel';
 import {createStackNavigator} from './StackNavigator';
 import {AuthProvider} from '../context/AuthProvider';
@@ -85,6 +86,7 @@ export type RootStackParamList = {
     | undefined;
   [Routes.WatchPartyJoin]: {initialCode?: string} | undefined;
   [Routes.WatchPartyLobby]: {roomId?: string; room?: any} | undefined;
+  [Routes.Notifications]: undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -269,6 +271,10 @@ const AppNavigatorInner = () => {
         <Stack.Screen
           name={Routes.WatchPartyLobby}
           component={WatchPartyLobbyScreen}
+        />
+        <Stack.Screen
+          name={Routes.Notifications}
+          component={NotificationCenterScreen}
         />
       </Stack.Navigator>
     </NavigationContainer>

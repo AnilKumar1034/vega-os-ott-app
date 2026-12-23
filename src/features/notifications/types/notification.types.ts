@@ -103,12 +103,39 @@ export interface NotificationQueryOptions {
   includeExpired?: boolean;
 }
 
+export interface NotificationPageResult {
+  items: AppNotification[];
+  nextCursor?: string;
+  hasMore: boolean;
+}
+
+export type NotificationErrorCode =
+  | 'UNAUTHENTICATED'
+  | 'PERMISSION_DENIED'
+  | 'NOT_FOUND'
+  | 'INVALID_ARGUMENT'
+  | 'INVALID_PAYLOAD'
+  | 'OWNERSHIP_MISMATCH'
+  | 'NETWORK_ERROR'
+  | 'SERVICE_UNAVAILABLE'
+  | 'BATCH_UPDATE_FAILED'
+  | 'STALE_CONTEXT'
+  | 'UNAUTHORIZED_CLIENT_CREATION'
+  | 'DUPLICATE_NOTIFICATION'
+  | 'UNKNOWN_ERROR';
+
 export interface NotificationRepository {
   getNotifications(
     userId: string,
     profileId: string,
     options?: NotificationQueryOptions,
   ): Promise<AppNotification[]>;
+
+  getNotificationsPage?(
+    userId: string,
+    profileId: string,
+    options?: NotificationQueryOptions,
+  ): Promise<NotificationPageResult>;
 
   getUnreadCount(userId: string, profileId: string): Promise<number>;
 
@@ -119,6 +146,29 @@ export interface NotificationRepository {
   ): Promise<void>;
 
   markAllAsRead(userId: string, profileId: string): Promise<void>;
+
+  deleteNotification(
+    userId: string,
+    profileId: string,
+    notificationId: string,
+  ): Promise<void>;
+}
+
+export interface TrustedNotificationCreateRequest {
+  userId: string;
+  profileId?: string;
+  scope: NotificationScope;
+  type: NotificationType;
+  title: string;
+  message: string;
+  contentId?: string;
+  contentType?: NotificationContentType;
+  watchPartyId?: string;
+  actionType: NotificationActionType;
+  actionTarget?: NotificationActionTarget;
+  eventId: string;
+  expiresAt?: string;
+  metadata?: NotificationMetadata;
 }
 
 export interface NotificationServiceContext {

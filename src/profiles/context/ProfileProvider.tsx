@@ -12,6 +12,7 @@ import {
 } from '../types/Profile';
 import {ProfileContext} from './profileContext';
 import {analyticsService} from '../../analytics';
+import {notificationService} from '../../features/notifications';
 
 export const ACTIVE_PROFILE_STORAGE_KEY = 'logixstream.activeProfileId';
 
@@ -120,15 +121,21 @@ export const ProfileProvider = ({children}: {children: ReactNode}) => {
   }, [authLoading, user, loadProfilesForUser, loadParentalSettingsForUser]);
 
   useEffect(() => {
-    if (activeProfile) {
+    if (activeProfile && user?.uid) {
       analyticsService.setProfile({
         profileId: activeProfile.id,
         profileType: activeProfile.isKids ? 'kids' : 'adult',
       });
+      notificationService.setActiveContext({
+        userId: user.uid,
+        profileId: activeProfile.id,
+        isKidsProfile: Boolean(activeProfile.isKids),
+      });
     } else {
       analyticsService.setProfile(null);
+      notificationService.clearContext();
     }
-  }, [activeProfile]);
+  }, [activeProfile, user]);
 
   const setActiveProfile = async (profile: UserProfile | null) => {
     const AsyncStorage = getAsyncStorage();

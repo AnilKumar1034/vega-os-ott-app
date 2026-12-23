@@ -10,6 +10,8 @@ export * from './constants/notification.constants';
 export * from './utils/notificationMapper';
 export * from './utils/notificationValidator';
 export * from './utils/notificationEventMapping';
+export * from './utils/notificationErrors';
+export * from './utils/notificationPresentation';
 export {
   FirebaseNotificationRepository,
   getNotificationFirebaseApp,
@@ -19,3 +21,7 @@ export {
   NotificationService,
   notificationService,
 } from './services/notificationService';
+export {useNotifications} from './hooks/useNotifications';
+export {NotificationCard} from './components/NotificationCard';
+export {NotificationConfirmDialog} from './components/NotificationConfirmDialog';
+export {NotificationCenterScreen} from './screens/NotificationCenterScreen';

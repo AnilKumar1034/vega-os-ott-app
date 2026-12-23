@@ -64,6 +64,12 @@ const menuOptions: MenuOptionItem[] = [
     icon: require('../../assets/watchparty.png'),
   },
   {
+    route: Routes.Notifications,
+    title: strings.sideMenu.notifications,
+    name: 'Notifications',
+    icon: require('../../assets/notifications.png'),
+  },
+  {
     route: Routes.Settings,
     title: strings.sideMenu.settings,
     name: 'Settings',

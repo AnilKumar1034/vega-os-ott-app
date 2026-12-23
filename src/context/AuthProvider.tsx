@@ -15,6 +15,7 @@ import {
 import {AuthContext} from './authContext';
 import {analyticsService} from '../analytics';
 import {clearWatchProgressMemoryCache} from '../services/watchProgressService';
+import {notificationService} from '../features/notifications';
 
 export const AuthProvider = ({children}: {children: ReactNode}) => {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -64,6 +65,7 @@ export const AuthProvider = ({children}: {children: ReactNode}) => {
     } else {
       analyticsService.reset();
       clearWatchProgressMemoryCache();
+      notificationService.clearContext();
     }
   }, [user]);
 
@@ -94,6 +96,7 @@ export const AuthProvider = ({children}: {children: ReactNode}) => {
     try {
       await logoutUser();
       clearWatchProgressMemoryCache();
+      notificationService.clearContext();
       setUser(null);
       setUserProfile(null);
     } finally {

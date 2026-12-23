@@ -22,6 +22,7 @@ export const Routes = {
   WatchPartyCreate: 'WatchPartyCreate',
   WatchPartyJoin: 'WatchPartyJoin',
   WatchPartyLobby: 'WatchPartyLobby',
+  Notifications: 'Notifications',
 } as const;
 
 export type RouteName = (typeof Routes)[keyof typeof Routes];

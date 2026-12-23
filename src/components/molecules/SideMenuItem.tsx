@@ -20,6 +20,7 @@ export interface MenuOptionItem {
     | 'ContinueWatching'
     | 'Details'
     | 'WatchParty'
+    | 'Notifications'
     | 'Settings';
   icon: ImageSourcePropType;
 }

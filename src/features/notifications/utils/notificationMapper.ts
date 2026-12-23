@@ -274,3 +274,48 @@ export const buildStableNotificationId = (params: {
 
   return segments.join('__');
 };
+
+const decodeFirestoreRestValue = (val: Record<string, unknown>): unknown => {
+  if ('stringValue' in val) return val.stringValue;
+  if ('integerValue' in val) return Number(val.integerValue);
+  if ('doubleValue' in val) return Number(val.doubleValue);
+  if ('booleanValue' in val) return val.booleanValue;
+  if ('timestampValue' in val) return val.timestampValue;
+  if ('nullValue' in val) return null;
+  if ('arrayValue' in val) {
+    const arr =
+      (val.arrayValue as {values?: Record<string, unknown>[]}).values ?? [];
+    return arr.map(decodeFirestoreRestValue);
+  }
+  if ('mapValue' in val) {
+    const fields =
+      (val.mapValue as {fields?: Record<string, Record<string, unknown>>})
+        .fields ?? {};
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(fields)) {
+      out[key] = decodeFirestoreRestValue(fields[key]);
+    }
+    return out;
+  }
+  return undefined;
+};
+
+/**
+ * Decodes a Firestore REST API v1 document object into an AppNotification.
+ * Returns null if the document is missing fields or invalid.
+ */
+export const decodeFirestoreRestNotification = (doc: {
+  name?: string;
+  fields?: Record<string, Record<string, unknown>>;
+}): AppNotification | null => {
+  if (!doc?.fields) {
+    return null;
+  }
+  const nameParts = typeof doc.name === 'string' ? doc.name.split('/') : [];
+  const docId = nameParts[nameParts.length - 1] || '';
+  const raw: Record<string, unknown> = {};
+  for (const key of Object.keys(doc.fields)) {
+    raw[key] = decodeFirestoreRestValue(doc.fields[key]);
+  }
+  return mapFirestoreDocToNotification(docId, raw);
+};

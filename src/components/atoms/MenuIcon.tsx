@@ -17,6 +17,7 @@ export type MenuIconName =
   | 'ContinueWatching'
   | 'Details'
   | 'WatchParty'
+  | 'Notifications'
   | 'Settings'
   | 'Search'
   | 'Close';
@@ -52,6 +53,8 @@ const iconSources: Record<string, ImageSourcePropType> = {
   WatchParty: require('../../assets/watchparty.png'),
   watchparty: require('../../assets/watchparty.png'),
   'Watch Party': require('../../assets/watchparty.png'),
+  Notifications: require('../../assets/notifications.png'),
+  notifications: require('../../assets/notifications.png'),
   Settings: require('../../assets/settings.png'),
   settings: require('../../assets/settings.png'),
   Search: require('../../assets/search.png'),
