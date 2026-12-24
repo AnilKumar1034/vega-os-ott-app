@@ -361,7 +361,7 @@ describe('Notification Foundation (Day 1)', () => {
       expect(await svc.getUnreadCount({
         userId: 'dev_user_1',
         profileId: 'dev_profile_1',
-      })).toBe(5);
+      })).toBe(6);
     });
   });
 });

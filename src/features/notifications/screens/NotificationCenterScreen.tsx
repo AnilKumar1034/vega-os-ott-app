@@ -22,6 +22,7 @@ import {
 import {AnalyticsEvent, analyticsService} from '../../../analytics';
 import {SideMenu} from '../../../components/molecules/SideMenu';
 import {Routes} from '../../../constants/routes';
+import {useAuth} from '../../../context/authContext';
 import {useProfile} from '../../../profiles/hooks/useProfile';
 import {colors} from '../../../theme/colors';
 import {
@@ -32,13 +33,13 @@ import {
 import {NotificationCard} from '../components/NotificationCard';
 import {NotificationConfirmDialog} from '../components/NotificationConfirmDialog';
 import {useNotifications} from '../hooks/useNotifications';
+import {resolveAndNavigateNotification} from '../services/notificationNavigation';
 import {styles} from '../styles/notificationCenter.styles';
 import {AppNotification} from '../types/notification.types';
 import {
   filterNotificationsForView,
   NOTIFICATION_CATEGORIES,
   NotificationCategoryKey,
-  resolveNotificationAction,
 } from '../utils/notificationPresentation';
 
 const useSafeNavigation = () => {
@@ -68,6 +69,7 @@ type ConfirmDialogState =
 
 export const NotificationCenterScreen = () => {
   const navigation = useSafeNavigation();
+  const {user, userProfile} = useAuth();
   const {activeProfile} = useProfile();
   const {
     notifications,
@@ -77,6 +79,7 @@ export const NotificationCenterScreen = () => {
     isRefreshing,
     isLoadingMore,
     isMutating,
+    isDevPreview,
     hasMore,
     error,
     actionError,
@@ -99,10 +102,12 @@ export const NotificationCenterScreen = () => {
   );
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [isResolvingAction, setIsResolvingAction] = useState(false);
 
   const hasTrackedOpenRef = useRef(false);
   const lastErrorTrackedRef = useRef<string | null>(null);
   const isFirstFocusRef = useRef(true);
+  const isActionInFlightRef = useRef(false);
 
   useEffect(() => {
     if (hasTrackedOpenRef.current) {
@@ -249,39 +254,61 @@ export const NotificationCenterScreen = () => {
 
   const handleNotificationPress = useCallback(
     async (notification: AppNotification, index: number) => {
+      if (isActionInFlightRef.current) {
+        return;
+      }
+      isActionInFlightRef.current = true;
+      setIsResolvingAction(true);
       setInfoMessage(null);
       setLastFocusedCardIndex(index);
       setFocusTargetOverride(`card-${index}`);
 
-      if (notification.status === 'UNREAD') {
-        const ok = await markAsRead(notification.id);
-        if (ok) {
-          analyticsService
-            .track(AnalyticsEvent.NOTIFICATION_MARKED_READ, {
-              notification_id: notification.id,
-              notification_type: notification.type,
-            })
-            .catch(() => {});
+      try {
+        const result = await resolveAndNavigateNotification(notification, {
+          userId: user?.uid,
+          userProfile,
+          activeProfile,
+          navigate: navigation.navigate,
+          allowDevMockResume: isDevPreview,
+        });
+
+        analyticsService
+          .track(AnalyticsEvent.NOTIFICATION_ACTION_SELECTED, {
+            notification_id: notification.id,
+            notification_type: notification.type,
+            action_type: notification.actionType,
+            supported: result.success,
+          })
+          .catch(() => {});
+
+        if (result.success) {
+          if (notification.status === 'UNREAD') {
+            const ok = await markAsRead(notification.id);
+            if (ok) {
+              analyticsService
+                .track(AnalyticsEvent.NOTIFICATION_MARKED_READ, {
+                  notification_id: notification.id,
+                  notification_type: notification.type,
+                })
+                .catch(() => {});
+            }
+          }
+        } else {
+          setInfoMessage(result.message);
         }
-      }
-
-      const resolution = resolveNotificationAction(notification);
-      analyticsService
-        .track(AnalyticsEvent.NOTIFICATION_ACTION_SELECTED, {
-          notification_id: notification.id,
-          notification_type: notification.type,
-          action_type: notification.actionType,
-          supported: resolution.supported,
-        })
-        .catch(() => {});
-
-      if (resolution.supported && resolution.routeName) {
-        navigation.navigate(resolution.routeName, resolution.params);
-      } else if (resolution.message) {
-        setInfoMessage(resolution.message);
+      } finally {
+        isActionInFlightRef.current = false;
+        setIsResolvingAction(false);
       }
     },
-    [markAsRead, navigation],
+    [
+      activeProfile,
+      isDevPreview,
+      markAsRead,
+      navigation.navigate,
+      user?.uid,
+      userProfile,
+    ],
   );
 
   const handleConfirmDialog = useCallback(async () => {
@@ -341,7 +368,7 @@ export const NotificationCenterScreen = () => {
     ({item, index}: {item: AppNotification; index: number}) => (
       <NotificationCard
         notification={item}
-        disabled={isMutating}
+        disabled={isMutating || isResolvingAction}
         hasTVPreferredFocus={
           !isMenuExpanded &&
           !confirmDialog &&
@@ -365,6 +392,7 @@ export const NotificationCenterScreen = () => {
       handleNotificationPress,
       isMenuExpanded,
       isMutating,
+      isResolvingAction,
     ],
   );
 
@@ -521,6 +549,11 @@ export const NotificationCenterScreen = () => {
         {infoMessage && (
           <View style={styles.bannerInfo} testID="notification-info-banner">
             <Text style={styles.bannerInfoText}>{infoMessage}</Text>
+          </View>
+        )}
+        {isResolvingAction && (
+          <View style={styles.bannerInfo} testID="notification-resolving-banner">
+            <Text style={styles.bannerInfoText}>Opening notification…</Text>
           </View>
         )}
 

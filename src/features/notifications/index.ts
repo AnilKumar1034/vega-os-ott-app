@@ -21,6 +21,14 @@ export {
   NotificationService,
   notificationService,
 } from './services/notificationService';
+export {
+  resolveAndNavigateNotification,
+} from './services/notificationNavigation';
+export type {
+  NotificationNavigationContext,
+  NotificationNavigationFailureReason,
+  NotificationNavigationResult,
+} from './services/notificationNavigation';
 export {useNotifications} from './hooks/useNotifications';
 export {NotificationCard} from './components/NotificationCard';
 export {NotificationConfirmDialog} from './components/NotificationConfirmDialog';

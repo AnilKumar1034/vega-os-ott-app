@@ -31,6 +31,7 @@ export interface UseNotificationsResult {
   isRefreshing: boolean;
   isLoadingMore: boolean;
   isMutating: boolean;
+  isDevPreview: boolean;
   hasMore: boolean;
   error: string | null;
   actionError: string | null;
@@ -334,6 +335,7 @@ export const useNotifications = (): UseNotificationsResult => {
     isRefreshing,
     isLoadingMore,
     isMutating,
+    isDevPreview,
     hasMore,
     error,
     actionError,

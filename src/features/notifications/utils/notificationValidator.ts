@@ -124,7 +124,11 @@ export const validateNotificationAction = (
     return {isValid: false, reason: `Unsupported actionType: ${String(action.type)}`};
   }
   if (
-    (action.type === 'OPEN_CONTENT' || action.type === 'RESUME_PLAYBACK') &&
+    (action.type === 'OPEN_MOVIE' ||
+      action.type === 'OPEN_SERIES' ||
+      action.type === 'OPEN_EPISODE' ||
+      action.type === 'OPEN_CONTENT' ||
+      action.type === 'RESUME_PLAYBACK') &&
     !action.contentId?.trim()
   ) {
     return {
@@ -133,7 +137,8 @@ export const validateNotificationAction = (
     };
   }
   if (
-    (action.type === 'JOIN_WATCH_PARTY' ||
+    (action.type === 'OPEN_WATCH_PARTY' ||
+      action.type === 'JOIN_WATCH_PARTY' ||
       action.type === 'OPEN_WATCH_PARTY_LOBBY') &&
     !action.watchPartyId?.trim() &&
     !action.roomCode?.trim()

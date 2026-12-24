@@ -39,8 +39,12 @@ export const NOTIFICATION_CONTENT_TYPES: readonly NotificationContentType[] = [
 ] as const;
 
 export const NOTIFICATION_ACTION_TYPES: readonly NotificationActionType[] = [
+  'OPEN_MOVIE',
+  'OPEN_SERIES',
+  'OPEN_EPISODE',
   'OPEN_CONTENT',
   'RESUME_PLAYBACK',
+  'OPEN_WATCH_PARTY',
   'JOIN_WATCH_PARTY',
   'OPEN_WATCH_PARTY_LOBBY',
   'OPEN_SUBSCRIPTION',

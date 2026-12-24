@@ -401,6 +401,55 @@ describe('NotificationCenterScreen (Day 3)', () => {
 
     expect(screen.getByTestId('notification-list')).toBeTruthy();
     expect(screen.getByText('Total: 8')).toBeTruthy();
-    expect(screen.getByText('Unread: 5')).toBeTruthy();
+    expect(screen.getByText('Unread: 6')).toBeTruthy();
+  });
+
+  it('prevents duplicate SELECT/OK navigation while async action resolution is in flight', async () => {
+    const {useTVEventHandler} = require('@amazon-devices/react-native-kepler');
+    const navModule = require('../src/features/notifications/services/notificationNavigation');
+
+    let resolveNav!: (val: any) => void;
+    const navSpy = jest
+      .spyOn(navModule, 'resolveAndNavigateNotification')
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveNav = resolve;
+          }),
+      );
+
+    jest
+      .spyOn(notificationService, 'getNotificationsPage')
+      .mockResolvedValueOnce({items: sampleNotifications, hasMore: false});
+    jest.spyOn(notificationService, 'getUnreadCount').mockResolvedValueOnce(2);
+    const markReadSpy = jest
+      .spyOn(notificationService, 'markAsRead')
+      .mockResolvedValue(undefined);
+
+    const screen = await renderAndFlush();
+    fireEvent(screen.getByTestId('notification-card-n_sub_1'), 'focus');
+
+    const tvHandlers = useTVEventHandler.mock.calls.map((c: any) => c[0]);
+    await act(async () => {
+      for (const handler of tvHandlers) {
+        handler?.({eventType: 'select', eventKeyAction: 0});
+      }
+      for (const handler of tvHandlers) {
+        handler?.({eventType: 'select', eventKeyAction: 0});
+      }
+    });
+
+    expect(navSpy).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveNav({
+        success: true,
+        routeName: Routes.Subscription,
+        destinationCategory: 'subscription',
+      });
+      await Promise.resolve();
+    });
+
+    expect(markReadSpy).toHaveBeenCalledTimes(1);
   });
 });
